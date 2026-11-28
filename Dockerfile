@@ -15,6 +15,9 @@ COPY . .
 # ces ARG — remplies par Render depuis les variables d'environnement du service, à
 # condition qu'elles y soient définies sous le même nom — prennent le relais : une
 # variable déjà présente dans process.env n'est jamais écrasée par .env.local.
+# Dictée vocale hors ligne (serveur du CHU) ; vide = reconnaissance du navigateur.
+ARG NEXT_PUBLIC_DICTEE_URL
+ENV NEXT_PUBLIC_DICTEE_URL=$NEXT_PUBLIC_DICTEE_URL
 ARG NEXT_PUBLIC_GATEWAY_URL
 ARG NEXT_PUBLIC_AUTH_CLIENT_LOGIN_URL
 # BACKEND_URL n'est pas une NEXT_PUBLIC_* (elle n'a jamais besoin d'être inlinée dans le

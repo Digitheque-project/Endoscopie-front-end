@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { constructeurReconnaissance } from "@/lib/reconnaissanceVocale";
 import React, { useEffect, useRef, useState } from "react";
 import { buildFinalDisplay, handleManualPause } from "./formatTranscript";
 
@@ -18,7 +19,7 @@ type Props = {
 export default function VoiceRecorder({ onTranscriptChange, onFinalTranscript, onManualPause, onAudio, lang = "fr-FR", exposeControls, hideTextArea = false, statusIdleText = "Prêt" }: Props) {
   const [isSupported, setIsSupported] = useState(() => {
     if (typeof window === "undefined") return false;
-    const SpeechRecognitionCtor = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+    const SpeechRecognitionCtor = constructeurReconnaissance();
     return Boolean(SpeechRecognitionCtor) && Boolean(navigator.mediaDevices?.getUserMedia);
   });
   const [isRecording, setIsRecording] = useState(false);
@@ -100,7 +101,7 @@ export default function VoiceRecorder({ onTranscriptChange, onFinalTranscript, o
       mediaRecorderRef.current = mr;
       mr.start();
       // SpeechRecognition
-      const SpeechRecognitionCtor = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+      const SpeechRecognitionCtor = constructeurReconnaissance();
       const recognition = new SpeechRecognitionCtor();
       recognition.lang = lang;
       recognition.interimResults = true;

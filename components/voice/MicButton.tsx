@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { constructeurReconnaissance } from "@/lib/reconnaissanceVocale";
 import { useEffect, useRef, useState } from "react";
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
 export default function MicButton({ onFinalTranscript, lang = "fr-FR", className = "" }: Props) {
   const [isSupported] = useState(() => {
     if (typeof window === "undefined") return false;
-    const SpeechRecognitionCtor = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+    const SpeechRecognitionCtor = constructeurReconnaissance();
     return Boolean(SpeechRecognitionCtor);
   });
   const [isRecording, setIsRecording] = useState(false);
@@ -26,7 +27,7 @@ export default function MicButton({ onFinalTranscript, lang = "fr-FR", className
 
   const start = () => {
     if (!isSupported) return;
-    const SpeechRecognitionCtor = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+    const SpeechRecognitionCtor = constructeurReconnaissance();
     const recognition = new SpeechRecognitionCtor();
     recognition.lang = lang;
     recognition.interimResults = true;
