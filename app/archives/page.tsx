@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { PageToolbar } from "@/components/layout/PageToolbar";
 import { apiJson } from "@/lib/api";
+import DetailArchiveEndoscopie from "@/components/archives/DetailArchiveEndoscopie";
 import { usePatient } from "@/contexts/PatientContext";
 import { PriseEnChargeBadge, priseEnChargeStripeClass } from "@/components/patient/PriseEnChargeBadge";
 import { getExamTypeBadgeClass } from "@/lib/exam-type-colors";
@@ -62,6 +63,8 @@ export default function ArchivesPage() {
   const { setPatientData } = usePatient();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [rows, setRows] = useState<ArchiveRow[]>([]);
+  // Détail complet d'une prescription archivée (28/11/2026).
+  const [detail, setDetail] = useState<ArchiveRow | null>(null);
   const [examTypes, setExamTypes] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -230,6 +233,7 @@ export default function ArchivesPage() {
                     <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Checklists</th>
                     <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Résultat</th>
                     <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Statut</th>
+                    <th className="px-4 py-3" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
@@ -304,6 +308,15 @@ export default function ArchivesPage() {
                             {row.statutGlobal}
                           </span>
                         </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setDetail(row)}
+                            className="rounded-lg border border-[#E2E8F0] px-3 py-1 text-[12px] font-bold text-[#006A8C] hover:bg-[#F0F7FF]"
+                          >
+                            Détail
+                          </button>
+                        </td>
                       </tr>
                     );
                   })}
@@ -313,6 +326,14 @@ export default function ArchivesPage() {
           )}
         </div>
       </div>
+      {detail && (
+        <DetailArchiveEndoscopie
+          prescriptionId={detail.prescriptionId}
+          titre={`${detail.patientNom} ${detail.patientPrenom}`.trim()}
+          sousTitre={`${capitalizeFirst(detail.typeExamen)} — demandé le ${new Date(detail.dateDemande).toLocaleDateString("fr-FR")}${detail.prescripteur ? ` par ${detail.prescripteur}` : ""}`}
+          onFermer={() => setDetail(null)}
+        />
+      )}
     </AppShell>
   );
 }
