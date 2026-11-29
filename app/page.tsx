@@ -9,6 +9,7 @@ import ProcedureCountsCard, { type ProcedureCount } from "@/components/dashboard
 import SelectFilter from "@/components/ui/SelectFilter";
 import ComboboxFilter from "@/components/ui/ComboboxFilter";
 import { useAuth } from "@/contexts/AuthContext";
+import { decodeJwt } from "@/lib/auth";
 import { getExamTypeBadgeClass } from "@/lib/exam-type-colors";
 import { capitalizeFirst } from "@/components/voice/formatTranscript";
 import { useState, useEffect, useRef, Fragment, type KeyboardEvent } from "react";
@@ -16,7 +17,12 @@ import { cleJour as toLocalDateKey, dateNaive } from "@/lib/date-naive";
 
 export default function Home() {
   const router = useRouter();
-  const { role, medecinName } = useAuth();
+  const { role, medecinName, accessToken } = useAuth();
+  // Nom du CHU lu dans le jeton, jamais écrit en dur (29/11/2026).
+  const chuNom =
+    ((accessToken ? decodeJwt(accessToken) : null)?.services ?? [])
+      .map((s) => (s as { chu?: { name?: string } }).chu?.name)
+      .find(Boolean) ?? '';
   const greetingName = role === "MEDECIN" ? `Dr. ${medecinName}` : role === "MAJOR" ? "Major" : "";
   const [appointments, setAppointments] = useState<any[]>([]);
   const [salles, setSalles] = useState<any[]>([]);
@@ -323,7 +329,7 @@ export default function Home() {
                 Bonjour{greetingName ? `, ${greetingName}` : ""}
               </h1>
               <p className="text-sm text-on-surface-variant mt-0.5">
-                {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^\w/, (c) => c.toUpperCase())} • Unite d&#39;Endoscopie CHU ANDRAINJATO
+                {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^\w/, (c) => c.toUpperCase())} • Unité d&#39;Endoscopie{chuNom ? ` — ${chuNom}` : ""}
               </p>
             </div>
           </div>
