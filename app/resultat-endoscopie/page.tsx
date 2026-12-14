@@ -18,6 +18,7 @@ import {
 } from "@/lib/examOrgans";
 import { fetchSessionSiblings, type SessionInfo } from "@/lib/exam-session";
 import { getExamTypeBadgeClass } from "@/lib/exam-type-colors";
+import { NumberInput } from "@/components/ui/NumberInput";
 
 // ---------------------------------------------------------------------------
 // Dictée globale des constatations — parser organe → champ
@@ -842,7 +843,7 @@ function ResultatEndoscopieContent() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-sm text-[#334155]">
                       Âge
-                      <input
+                      <NumberInput
                         type="number"
                         min={0}
                         value={formData.responsable.age}
@@ -1072,7 +1073,7 @@ function ResultatEndoscopieContent() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-sm text-[#334155]">
                       Nombre d'élastiques chargés
-                      <input
+                      <NumberInput
                         type="number"
                         min={0}
                         value={formData.rendezVous.elastiquesCharges ?? ''}
@@ -1244,7 +1245,7 @@ function ResultatEndoscopieContent() {
                   </label>
                   <label className="space-y-1 text-sm text-[#334155]">
                     Nombre de ligatures posées
-                    <input
+                    <NumberInput
                       type="number"
                       min={0}
                       value={formData.ligatureSpecifique.nombreLigatures}
@@ -1315,7 +1316,7 @@ function ResultatEndoscopieContent() {
                   </label>
                   <label className="space-y-1 text-sm text-[#334155]">
                     Volume injecté (ml)
-                    <input
+                    <NumberInput
                       type="number"
                       min={0}
                       step={0.5}
@@ -1327,7 +1328,7 @@ function ResultatEndoscopieContent() {
                   </label>
                   <label className="space-y-1 text-sm text-[#334155]">
                     Nombre de séances
-                    <input
+                    <NumberInput
                       type="number"
                       min={1}
                       value={formData.injectionSpecifique.nombreSeances}
@@ -1387,7 +1388,7 @@ function ResultatEndoscopieContent() {
                   </label>
                   <label className="space-y-1 text-sm text-[#334155]">
                     Calibre avant dilatation (mm)
-                    <input
+                    <NumberInput
                       type="number"
                       min={1}
                       value={formData.dilatationSpecifique.calibreAvant}
@@ -1397,7 +1398,7 @@ function ResultatEndoscopieContent() {
                   </label>
                   <label className="space-y-1 text-sm text-[#334155]">
                     Calibre après dilatation (mm)
-                    <input
+                    <NumberInput
                       type="number"
                       min={1}
                       value={formData.dilatationSpecifique.calibreApres}
