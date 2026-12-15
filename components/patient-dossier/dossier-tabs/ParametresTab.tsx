@@ -1,8 +1,47 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiJson } from "@/lib/api";
+import { dossierPatientApi } from "@/dossier/lib/clinical/dossier-patient-api";
+import { decoderToken, lireTokenStocke } from "@/dossier/lib/auth/central-session";
 import { AccordionSection } from "./AccordionSection";
+
+const LIBELLES: Record<string, string> = {
+  temperature: "Température",
+  pouls: "Pouls",
+  frequenceCardiaque: "Fréquence cardiaque",
+  frequenceRespiratoire: "Fréquence respiratoire",
+  tensionArterielle: "Tension artérielle",
+  taSystolique: "TA systolique",
+  taDiastolique: "TA diastolique",
+  saturation: "SpO₂",
+  spo2: "SpO₂",
+  glycemie: "Glycémie",
+  poids: "Poids",
+  taille: "Taille",
+  diurese: "Diurèse",
+  eva: "EVA",
+  glasgow: "Glasgow",
+};
+
+/** Libellé lisible d'une clé (« frequenceCardiaque » → « Fréquence cardiaque »). */
+function libelleParametre(cle: string): string {
+  if (LIBELLES[cle]) return LIBELLES[cle];
+  const t = cle.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Valeur affichable : jamais d'objet brut. */
+function valeurLisible(v: unknown): string {
+  if (v == null || v === "") return "—";
+  if (typeof v !== "object") return String(v);
+  const o = v as Record<string, unknown>;
+  const val = o.valeur ?? o.value ?? o.resultat;
+  if (val != null && typeof val !== "object") return `${val}${o.unite ? ` ${o.unite}` : ""}`;
+  return Object.entries(o)
+    .filter(([, x]) => x != null && typeof x !== "object")
+    .map(([k, x]) => `${libelleParametre(k)} ${x}`)
+    .join(", ") || "—";
+}
 
 interface ParametresTabProps {
   patientId: string;
@@ -16,8 +55,15 @@ export function ParametresTab({ patientId }: ParametresTabProps) {
   useEffect(() => {
     setIsLoading(true);
     setHasError(false);
-    apiJson<any[]>(`/api/dossier-patient/${encodeURIComponent(patientId)}/parametres`)
-      .then((data) => setParametres(Array.isArray(data) ? data : []))
+    // Tout le CHU (serviceId omis), comme le dossier de la Clinique.
+    const jeton = lireTokenStocke();
+    const chuId = (jeton && decoderToken(jeton)?.services?.[0]?.chu?.id) || undefined;
+    dossierPatientApi
+      .get(`/patients/${encodeURIComponent(patientId)}/parametres`, { params: { chuId } })
+      .then((res) => {
+        const data = res.data?.data ?? res.data;
+        setParametres(Array.isArray(data) ? data : []);
+      })
       .catch(() => {
         setHasError(true);
         setParametres([]);
@@ -62,7 +108,7 @@ export function ParametresTab({ patientId }: ParametresTabProps) {
                   </td>
                   <td className="py-2 pr-2 text-on-surface-variant">{p.origine === "RELEVE_MANUEL" ? "Manuel" : p.origine || "—"}</td>
                   <td className="py-2 pr-2">
-                    {p.valeurs && typeof p.valeurs === "object" ? Object.entries(p.valeurs).map(([k, v]) => `${k}: ${v}`).join(" · ") : "—"}
+                    {p.valeurs && typeof p.valeurs === "object" ? Object.entries(p.valeurs).map(([k, v]) => `${libelleParametre(k)} : ${valeurLisible(v)}`).join(" · ") : "—"}
                   </td>
                   <td className="py-2 text-on-surface-variant">{p.note || "—"}</td>
                 </tr>

@@ -3,36 +3,32 @@
 import { useEffect, useState } from "react";
 import { apiJson } from "@/lib/api";
 import { PriseEnChargeBadge } from "@/components/patient/PriseEnChargeBadge";
-import { ObservationTab } from "@/components/patient-dossier/dossier-tabs/ObservationTab";
-import { DiagnosticTab } from "@/components/patient-dossier/dossier-tabs/DiagnosticTab";
-import { SuiviTab } from "@/components/patient-dossier/dossier-tabs/SuiviTab";
 import { ParametresTab } from "@/components/patient-dossier/dossier-tabs/ParametresTab";
-import { HistoriqueTab } from "@/components/patient-dossier/dossier-tabs/HistoriqueTab";
-import { ResultatsParacliniquesTab } from "@/components/patient-dossier/dossier-tabs/ResultatsParacliniquesTab";
-import { AvisTab } from "@/components/patient-dossier/dossier-tabs/AvisTab";
-import { PrescriptionTab } from "@/components/patient-dossier/dossier-tabs/PrescriptionTab";
 import { CompteRenduOperatoireTab } from "@/components/patient-dossier/dossier-tabs/CompteRenduOperatoireTab";
-import { SortieTab } from "@/components/patient-dossier/dossier-tabs/SortieTab";
+import { PrescriptionsChuTab } from "@/components/patient-dossier/dossier-tabs/PrescriptionsChuTab";
+// Mêmes composants que le dossier patient de la Clinique (copie commune, aussi
+// utilisée par l'Imagerie et le Laboratoire) : tout le dossier du CHU, lisible.
+import { ObservationHistoryList } from "@/dossier/components/clinical/dossier-patient/ObservationHistoryList";
+import { DiagnosticTab } from "@/dossier/components/clinical/dossier-patient/DiagnosticTab";
+import { SuiviTab } from "@/dossier/components/clinical/dossier-patient/SuiviTab";
+import ResultatsParacliniquesTab from "@/dossier/components/clinical/dossier-patient/ResultatsParacliniquesTab";
+import HistoriqueTab from "@/dossier/components/clinical/dossier-patient/HistoriqueTab";
+import { decoderToken, lireTokenStocke } from "@/dossier/lib/auth/central-session";
 
 interface PatientDossierInfoContentProps {
   prescriptionId: string;
 }
 
-// Même modal que les autres services CHU consommant le dossier patient partagé (ex. ORL) —
-// deux rangées, même ordre. "Avis" et "Sortie" n'ont pas encore de source de données
-// accessible depuis Endoscopie (voir AvisTab/SortieTab) ; "Prescription" et "Compte rendu
-// opératoire" montrent les propres données Endoscopie du patient (pas le dossier CHU
-// partagé, qui n'a pas cette notion).
+// Même dossier que la Clinique : observations, diagnostics, suivis, résultats et
+// prescriptions de TOUS les services du CHU (plus seulement ceux de l'Endoscopie).
 const DOSSIER_TABS = [
   { key: "observation", label: "Observation médicale", icon: "stethoscope" },
   { key: "diagnostic", label: "Diagnostic", icon: "monitor_heart" },
   { key: "suivi", label: "Suivi / Évolution", icon: "timeline" },
   { key: "parametres", label: "Paramètres", icon: "speed" },
-  { key: "avis", label: "Avis", icon: "forum" },
   { key: "prescription", label: "Prescription", icon: "assignment" },
-  { key: "compte-rendu-operatoire", label: "Compte rendu opératoire", icon: "content_cut" },
+  { key: "compte-rendu-operatoire", label: "Comptes rendus Endoscopie", icon: "content_cut" },
   { key: "resultats", label: "Résultats paracliniques", icon: "biotech" },
-  { key: "sortie", label: "Sortie", icon: "logout" },
   { key: "historique", label: "Historique", icon: "history" },
 ] as const;
 type DossierTabKey = (typeof DOSSIER_TABS)[number]["key"];
@@ -51,6 +47,12 @@ export function PatientDossierInfoContent({ prescriptionId }: PatientDossierInfo
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeDossierTab, setActiveDossierTab] = useState<DossierTabKey>("observation");
+  // CHU de l'agent (jeton de session) : les onglets communs lisent tout le CHU.
+  const [chuId, setChuId] = useState("");
+  useEffect(() => {
+    const jeton = lireTokenStocke();
+    setChuId((jeton && decoderToken(jeton)?.services?.[0]?.chu?.id) || "");
+  }, []);
   const [examensComplementaires, setExamensComplementaires] = useState("");
   const [isSavingExamens, setIsSavingExamens] = useState(false);
   const [saveExamensStatus, setSaveExamensStatus] = useState<"idle" | "success" | "error">("idle");
@@ -174,16 +176,14 @@ export function PatientDossierInfoContent({ prescriptionId }: PatientDossierInfo
 
       {patient?.id && (
         <>
-          {activeDossierTab === "observation" && <ObservationTab patientId={patient.id} patient={patient} />}
-          {activeDossierTab === "diagnostic" && <DiagnosticTab patientId={patient.id} />}
-          {activeDossierTab === "suivi" && <SuiviTab patientId={patient.id} />}
+          {activeDossierTab === "observation" && <ObservationHistoryList patientId={patient.id} chuId={chuId} />}
+          {activeDossierTab === "diagnostic" && <DiagnosticTab patientId={patient.id} chuId={chuId} />}
+          {activeDossierTab === "suivi" && <SuiviTab patientId={patient.id} chuId={chuId} />}
           {activeDossierTab === "parametres" && <ParametresTab patientId={patient.id} />}
-          {activeDossierTab === "avis" && <AvisTab />}
-          {activeDossierTab === "prescription" && <PrescriptionTab patientId={patient.id} />}
+          {activeDossierTab === "prescription" && <PrescriptionsChuTab patientId={patient.id} />}
           {activeDossierTab === "compte-rendu-operatoire" && <CompteRenduOperatoireTab patientId={patient.id} />}
           {activeDossierTab === "resultats" && <ResultatsParacliniquesTab patientId={patient.id} />}
-          {activeDossierTab === "sortie" && <SortieTab />}
-          {activeDossierTab === "historique" && <HistoriqueTab patientId={patient.id} />}
+          {activeDossierTab === "historique" && <HistoriqueTab patientId={patient.id} chuId={chuId} />}
         </>
       )}
 
