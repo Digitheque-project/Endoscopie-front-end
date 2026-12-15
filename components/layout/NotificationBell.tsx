@@ -24,6 +24,8 @@ const TYPE_LABELS: Record<string, string> = {
   AVIS_INTER_SERVICE: "Avis inter-service",
   RESULTAT_EXAMEN: "Résultat examen",
   CPA_RESULTAT: "Réponse CPA du Bloc",
+  CPA_PLANIFIEE: "CPA planifiée",
+  VPA_PLANIFIEE: "Vérification veille planifiée",
   VPA_REALISEE: "Visite pré-anesthésique réalisée",
 };
 
@@ -52,7 +54,7 @@ function typeLabel(type: string): string {
   return TYPE_LABELS[type] ?? type.replace(/_/g, " ");
 }
 
-const CPA_BLOC_TYPES = new Set(["CPA_RESULTAT", "VPA_REALISEE"]);
+const CPA_BLOC_TYPES = new Set(["CPA_RESULTAT", "VPA_REALISEE", "CPA_PLANIFIEE", "VPA_PLANIFIEE"]);
 
 // Répartition des notifications par rôle : le major n'est notifié que de l'arrivée de
 // nouvelles prescriptions ; le médecin, du passage "prêt pour décision" (RDV planifié
@@ -170,12 +172,26 @@ function formatTime(iso: string): string {
   }
 }
 
+// Le Bloc envoie chaque retour de CPA par deux chemins : le rappel direct vers notre
+// serveur (type « CPA_PLANIFIEE ») et le service notification (type « demande_cpa_planifiee »).
+// Même événement, deux noms : on les ramène au même type pour n'en garder qu'un.
+const TYPES_EQUIVALENTS: Record<string, string> = {
+  demande_cpa_planifiee: "CPA_PLANIFIEE",
+  demande_vpa_planifiee: "VPA_PLANIFIEE",
+  demande_cpa_resultat: "CPA_RESULTAT",
+  demande_vpa_resultat: "VPA_REALISEE",
+};
+function typeNormalise(type: string | undefined): string {
+  const t = type ?? "Alerte";
+  return TYPES_EQUIVALENTS[t] ?? TYPES_EQUIVALENTS[t.toLowerCase()] ?? t;
+}
+
 function fromRemote(n: NotificationItem): DisplayNotification {
   return {
     id: n.id ?? `remote-${n.createdAt ?? Date.now()}`,
     // Vient directement du service externe : son propre id EST l'externalId.
     externalId: n.id,
-    type: n.type ?? "Alerte",
+    type: typeNormalise(n.type),
     motif: n.motif ?? "—",
     emitterName: n.emitterName,
     receivedAt: n.createdAt ?? new Date().toISOString(),
@@ -191,7 +207,7 @@ function fromInbox(n: InboxNotification): DisplayNotification {
   return {
     id: n.id,
     externalId: n.externalId,
-    type: n.type,
+    type: typeNormalise(n.type),
     motif: n.motif,
     emitterName: n.emitterName,
     receivedAt: n.receivedAt,
@@ -210,7 +226,8 @@ function fromInbox(n: InboxNotification): DisplayNotification {
 // du backend ET secours direct au service notification, qui stocke sa propre copie) :
 // l'id ne suffit pas à les rapprocher — on compare aussi le contenu.
 function contentKey(n: DisplayNotification): string {
-  return `${n.type}|${(n.motif ?? "").trim()}|${n.entiteRefId ?? ""}`;
+  // Sans la référence : les deux chemins ne la renseignent pas toujours de la même façon.
+  return `${n.type}|${(n.motif ?? "").trim()}`;
 }
 
 function mergeNotifications(
