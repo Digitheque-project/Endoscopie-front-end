@@ -80,7 +80,6 @@ function DemandeCPAContent() {
       await createDossierCpa({
         patientId,
         prescriptionId: searchParams.get("prescriptionId") || patientContext.prescriptionId || undefined,
-        typeAnesthesie: "Générale",
         observations: observations || undefined,
         statut: "Soumise",
       });
