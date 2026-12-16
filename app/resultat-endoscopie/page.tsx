@@ -1147,10 +1147,53 @@ function ResultatEndoscopieContent() {
 
             {isColoscopie && (
               <section className="rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                <p className="text-xs uppercase tracking-[0.3em] text-[#64748B]">
-                  <span className="font-bold">{sNum.preparationColique}. Quantité de la préparation colique</span>
-                  <span className="font-normal"> : Score de Boston 9/9</span>
+                <p className="text-xs uppercase tracking-[0.3em] text-[#64748B] font-bold">
+                  {sNum.preparationColique}. Qualité de la préparation colique (score de Boston)
                 </p>
+                {(() => {
+                  // Trois segments notés de 0 à 3 ; le total sur 9 est enregistré en clair dans le compte rendu.
+                  const SEGMENTS = ["Côlon droit", "Côlon transverse", "Côlon gauche"] as const;
+                  const valeur = formData.constatations.preparationColique || "";
+                  const lus = SEGMENTS.map((seg) => {
+                    const m = valeur.match(new RegExp(`${seg}\\s*(\\d)`, "i"));
+                    return m ? Number(m[1]) : null;
+                  });
+                  const ecrire = (notes: (number | null)[]) => {
+                    const total = notes.every((n) => n !== null) ? notes.reduce<number>((t, n) => t + (n ?? 0), 0) : null;
+                    const detail = SEGMENTS.map((seg, i) => `${seg} ${notes[i] ?? "?"}`).join(", ");
+                    updateNested("constatations", "preparationColique", `Score de Boston ${total ?? "?"}/9 (${detail})`);
+                  };
+                  const total = lus.every((n) => n !== null) ? lus.reduce<number>((t, n) => t + (n ?? 0), 0) : null;
+                  return (
+                    <div className="mt-3 space-y-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        {SEGMENTS.map((seg, i) => (
+                          <label key={seg} className="flex flex-col gap-1.5">
+                            <span className="text-xs font-semibold text-[#475569]">{seg}</span>
+                            <select
+                              value={lus[i] ?? ""}
+                              onChange={(e) => {
+                                const notes = [...lus];
+                                notes[i] = e.target.value === "" ? null : Number(e.target.value);
+                                ecrire(notes);
+                              }}
+                              className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+                            >
+                              <option value="">—</option>
+                              <option value="0">0 — non préparé</option>
+                              <option value="1">1 — médiocre</option>
+                              <option value="2">2 — bon</option>
+                              <option value="3">3 — excellent</option>
+                            </select>
+                          </label>
+                        ))}
+                      </div>
+                      <p className="text-sm font-bold text-[#0F172A]">
+                        Score de Boston : {total ?? "—"}/9
+                      </p>
+                    </div>
+                  );
+                })()}
               </section>
             )}
 

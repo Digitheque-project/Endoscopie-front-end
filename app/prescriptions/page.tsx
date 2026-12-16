@@ -58,6 +58,35 @@ function medecinRowState(req: any): MedecinTab | "autre" | "cpa-bloquee" | "refu
   return "pret";
 }
 
+// Étapes du parcours, filtrables séparément ou ensemble (aucune cochée = tout).
+const ETAPES: { key: string; label: string }[] = [
+  { key: "a-planifier", label: "RDV à planifier" },
+  { key: "planifie", label: "Planifiés — décision médecin attendue" },
+  { key: "attente-demande-cpa", label: "Demande de CPA à envoyer" },
+  { key: "attente-cpa", label: "En attente de CPA" },
+  { key: "cpa-validee", label: "CPA validée" },
+  { key: "cpa-bloquee", label: "CPA défavorable / reportée" },
+  { key: "a-confirmer", label: "Décision rendue — à confirmer" },
+  { key: "confirme", label: "RDV confirmé" },
+  { key: "refuse", label: "Refusés" },
+];
+
+function etapeDe(req: any): string {
+  const statut = req.status;
+  const decisionCpa = req.dossierCPA?.decisionCpa;
+  if (statut === "Annulé") return "refuse";
+  if (statut === "A planifier") return "a-planifier";
+  if (statut === "Planifié") return "planifie";
+  if (statut === "CPA Défavorable" || statut === "CPA Reportée" || BLOCKING_CPA_DECISIONS.has(decisionCpa)) return "cpa-bloquee";
+  if (statut === "Confirmé") return "confirme";
+  if (decisionCpa === "APTE") return "cpa-validee";
+  if (statut === "CPA demandée") return "attente-cpa";
+  if (statut === "Décision rendue") {
+    return req.rendezVous?.typeAnesthesie === "Générale" && !req.dossierCPA ? "attente-demande-cpa" : "a-confirmer";
+  }
+  return "autre";
+}
+
 function PrescriptionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -88,6 +117,7 @@ function PrescriptionsContent() {
     date: ""
   });
   const [showFilters, setShowFilters] = useState(false);
+  const [etapes, setEtapes] = useState<string[]>([]);
 
   const getPriorityScore = (p: any) => {
     const now = new Date();
@@ -660,91 +690,6 @@ function PrescriptionsContent() {
             actions={
             <div className="flex gap-3 relative">
               <button
-                ref={filterButtonRef}
-                onClick={() => setShowFilters(!showFilters)}
-                className={`flex items-center gap-2 rounded-xl border px-4 py-2 font-semibold transition-all ${
-                  showFilters
-                    ? "bg-primary text-white border-primary shadow-md"
-                    : "border-[#F1F5F9] bg-surface-container text-on-surface hover:bg-surface-container-high"
-                }`}
-              >
-                <span className="material-symbols-outlined text-lg">filter_list</span>
-                Filtrer
-                {(filters.nom || filters.procedure || filters.medecin || filters.date) && (
-                  <span className="w-2 h-2 rounded-full bg-red-400 absolute -top-1 -right-1 animate-pulse" />
-                )}
-              </button>
-
-              {showFilters && (
-                <div ref={filterPanelRef} className="absolute top-full right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-[#F1F5F9] p-5 z-30 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200 text-left">
-                  <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-                    <h5 className="font-bold text-sm">Filtres de recherche</h5>
-                    <button
-                      onClick={() => {
-                        setFilters({ nom: "", procedure: "", medecin: "", date: "" });
-                      }}
-                      className="text-[10px] font-bold text-primary uppercase tracking-wider hover:underline"
-                    >
-                      Réinitialiser
-                    </button>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
-                        Nom du Patient
-                      </label>
-                      <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">person</span>
-                        <input
-                          className="w-full bg-white border border-[#F1F5F9] rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:ring-2 focus:ring-primary/20 text-on-surface"
-                          type="text"
-                          placeholder="Rechercher un patient..."
-                          value={filters.nom}
-                          onChange={(e) => setFilters({...filters, nom: e.target.value})}
-                          onKeyDown={handleFilterKeyDown}
-                        />
-                      </div>
-                    </div>
-
-                    <SelectFilter
-                      label="Procédure"
-                      icon="medical_services"
-                      value={filters.procedure}
-                      onChange={(v) => setFilters({ ...filters, procedure: v })}
-                      options={examTypes.map((t) => ({ value: t.name, label: t.name }))}
-                    />
-
-                    <ComboboxFilter
-                      label="Médecin Prescripteur"
-                      icon="stethoscope"
-                      value={filters.medecin}
-                      onChange={(v) => setFilters({ ...filters, medecin: v })}
-                      options={doctorNames}
-                      placeholder="Rechercher un médecin..."
-                    />
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
-                        Date de réception
-                      </label>
-                      <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">calendar_today</span>
-                        <input
-                          className="w-full bg-white border border-[#F1F5F9] rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:ring-2 focus:ring-primary/20 text-on-surface"
-                          type="date"
-                          value={filters.date}
-                          onChange={(e) => {
-                            setFilters({...filters, date: e.target.value});
-                            setShowFilters(false);
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <button
                 onClick={() => {
                   fetchPrescriptions();
                   closeFilterPanel();
@@ -758,6 +703,96 @@ function PrescriptionsContent() {
             }
           >
           </PageToolbar>
+
+          {/* Filtres toujours affichés, comme dans les autres services. */}
+          <section className="rounded-2xl border border-[#F1F5F9] bg-white p-4 shadow-sm space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h5 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+                <span className="material-symbols-outlined text-base">tune</span>
+                Filtres
+              </h5>
+              {(filters.nom || filters.procedure || filters.medecin || filters.date || etapes.length > 0) && (
+                <button
+                  onClick={() => {
+                    setFilters({ nom: "", procedure: "", medecin: "", date: "" });
+                    setEtapes([]);
+                  }}
+                  className="text-[11px] font-bold uppercase tracking-wider text-primary hover:underline"
+                >
+                  Réinitialiser
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Patient</label>
+                <div className="relative">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">person</span>
+                  <input
+                    className="w-full bg-white border border-[#E2E8F0] rounded-xl pl-9 pr-4 py-2 text-sm focus:ring-2 focus:ring-primary/20 text-on-surface"
+                    type="text"
+                    placeholder="Nom du patient…"
+                    value={filters.nom}
+                    onChange={(e) => setFilters({ ...filters, nom: e.target.value })}
+                  />
+                </div>
+              </div>
+              <SelectFilter
+                label="Procédure"
+                icon="medical_services"
+                value={filters.procedure}
+                onChange={(v) => setFilters({ ...filters, procedure: v })}
+                options={examTypes.map((t) => ({ value: t.name, label: t.name }))}
+              />
+              <ComboboxFilter
+                label="Médecin prescripteur"
+                icon="stethoscope"
+                value={filters.medecin}
+                onChange={(v) => setFilters({ ...filters, medecin: v })}
+                options={doctorNames}
+                placeholder="Rechercher un médecin…"
+              />
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Date de réception</label>
+                <input
+                  className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 text-on-surface"
+                  type="date"
+                  value={filters.date}
+                  onChange={(e) => setFilters({ ...filters, date: e.target.value })}
+                />
+              </div>
+            </div>
+            <div>
+              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                Étape (une ou plusieurs)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => setEtapes([])}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all ${
+                    etapes.length === 0 ? "border-primary bg-primary text-white" : "border-[#E2E8F0] bg-white text-on-surface-variant hover:border-primary hover:text-primary"
+                  }`}
+                >
+                  Tous · {baseFiltered.length}
+                </button>
+                {ETAPES.map((e) => {
+                  const nombre = baseFiltered.filter((r) => etapeDe(r) === e.key).length;
+                  const actif = etapes.includes(e.key);
+                  return (
+                    <button
+                      key={e.key}
+                      onClick={() => setEtapes((prev) => (prev.includes(e.key) ? prev.filter((k) => k !== e.key) : [...prev, e.key]))}
+                      className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all ${
+                        actif ? "border-primary bg-primary text-white" : "border-[#E2E8F0] bg-white text-on-surface-variant hover:border-primary hover:text-primary"
+                      } ${nombre === 0 && !actif ? "opacity-50" : ""}`}
+                    >
+                      {e.label} · {nombre}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
 
           {role === "MEDECIN" && (
             <div className="flex flex-wrap gap-2.5">
@@ -878,7 +913,8 @@ function PrescriptionsContent() {
                             const matchesProc = req.procedure.toLowerCase().includes(filters.procedure.toLowerCase());
                             const matchesMed = req.prescriber.toLowerCase().includes(filters.medecin.toLowerCase());
                             const matchesDate = filters.date ? req.receivedTime.includes(new Date(filters.date).toLocaleDateString("fr-FR")) : true;
-                            return matchesNom && matchesProc && matchesMed && matchesDate;
+                            const matchesEtape = etapes.length === 0 || etapes.includes(etapeDe(req));
+                            return matchesNom && matchesProc && matchesMed && matchesDate && matchesEtape;
                           }))
                           .map((group) => {
                             const primary = group[0];

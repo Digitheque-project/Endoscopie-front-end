@@ -279,6 +279,27 @@ const lastSavedTranscriptionRef = useRef("");
   // Bascule vers un autre examen de la même session groupée — même remise à zéro que le
   // bouton "Examen suivant" du pied de page, déclenchée ici depuis la case à cocher du
   // type d'examen correspondant plutôt qu'automatiquement en fin de dictée.
+  // Examens de la séance déjà terminés (bouton « Examen suivant »), gardés pour la
+  // séance du navigateur : l'ordre des examens est libre, le 2ᵉ peut passer avant le 1ᵉʳ.
+  const cleTermines = session ? `endo_examens_termines_${session.exams.map((e) => e.id).sort().join("_")}` : "";
+  const lireTermines = (): string[] => {
+    if (!cleTermines || typeof window === "undefined") return [];
+    try {
+      return JSON.parse(window.sessionStorage.getItem(cleTermines) || "[]");
+    } catch {
+      return [];
+    }
+  };
+  const marquerTermine = (id: string) => {
+    if (!cleTermines) return;
+    const deja = lireTermines();
+    if (!deja.includes(id)) window.sessionStorage.setItem(cleTermines, JSON.stringify([...deja, id]));
+  };
+  const examenRestant = (exams: SessionInfo["exams"] | undefined, courant: string | null) => {
+    const termines = new Set(lireTermines());
+    return exams?.find((e) => e.id !== courant && !termines.has(e.id)) ?? null;
+  };
+
   const handleSwitchExam = async (exam: SessionInfo["exams"][number]) => {
     if (!prescriptionId || exam.id === prescriptionId) return;
     await saveOperation();
@@ -553,11 +574,10 @@ const lastSavedTranscriptionRef = useRef("");
               // sautait à tort "Passer Prescription Post-Acte" alors qu'il restait des
               // examens à décrire.
               const freshSession = prescriptionId ? await fetchSessionSiblings(prescriptionId).catch(() => null) : null;
-              const currentIndex = freshSession?.exams.findIndex((e) => e.id === prescriptionId) ?? -1;
-              const next =
-                freshSession && currentIndex >= 0 && currentIndex < freshSession.exams.length - 1
-                  ? freshSession.exams[currentIndex + 1]
-                  : null;
+              // Examen en cours terminé ; le suivant est n'importe quel examen de la séance
+              // pas encore terminé, quel que soit l'ordre dans lequel on les fait.
+              if (prescriptionId) marquerTermine(prescriptionId);
+              const next = freshSession?.sameSlot ? examenRestant(freshSession.exams, prescriptionId) : null;
               if (next) {
                 // Reset synchrone AVANT de changer d'examen : l'effet d'écriture automatique
                 // de l'organe (dépend de currentOrgan) doit repartir d'un champ vide, pas
@@ -578,8 +598,7 @@ const lastSavedTranscriptionRef = useRef("");
             className="px-8 py-3 bg-gradient-to-r from-[#006A8C] to-[#0A7EA4] text-white rounded-xl shadow-lg shadow-blue-900/20 font-semibold flex items-center gap-2 transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 hover:opacity-90"
           >
             {(() => {
-              const idx = session?.exams.findIndex((e) => e.id === prescriptionId) ?? -1;
-              const hasNext = !!session?.sameSlot && idx >= 0 && idx < session.exams.length - 1;
+              const hasNext = !!session?.sameSlot && !!examenRestant(session.exams, prescriptionId);
               return hasNext ? "Examen suivant" : "Passer Prescription Post-Acte";
             })()}
             <span className="material-symbols-outlined text-[20px]">arrow_forward</span>

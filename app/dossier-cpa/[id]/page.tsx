@@ -205,6 +205,36 @@ function DossierCpaContent() {
                   </div>
                 </div>
 
+                {/* Ce qui compte une fois la CPA faite : la date de l'examen tient-elle ? */}
+                {(dossier.bloc?.decisionOperation || decision) && (() => {
+                  const rdv = dossier.prescription?.rendezVous?.dateHeureDebut;
+                  // Heure enregistrée telle que saisie à l'Endoscopie : lue sans conversion.
+                  const dateExamen = rdv
+                    ? new Date(rdv).toLocaleString("fr-FR", { timeZone: "UTC", dateStyle: "long", timeStyle: "short" })
+                    : null;
+                  const op = dossier.bloc?.decisionOperation as string | null | undefined;
+                  const etat =
+                    op === "RETENUE"
+                      ? { texte: "Date de l'examen maintenue", classe: "border-emerald-200 bg-emerald-50 text-emerald-800", icone: "event_available" }
+                      : op === "REPORTEE"
+                        ? { texte: "Examen à reporter : choisir une nouvelle date", classe: "border-amber-200 bg-amber-50 text-amber-800", icone: "event_repeat" }
+                        : op === "REFUSEE"
+                          ? { texte: "Examen impossible : refusé par le Bloc", classe: "border-red-200 bg-red-50 text-red-800", icone: "event_busy" }
+                          : { texte: "Le Bloc n'a pas encore précisé si la date est maintenue", classe: "border-slate-200 bg-slate-50 text-slate-700", icone: "help" };
+                  return (
+                    <div className={`rounded-xl border-2 p-4 flex items-start gap-3 ${etat.classe}`}>
+                      <span className="material-symbols-outlined text-2xl">{etat.icone}</span>
+                      <div>
+                        <p className="text-base font-extrabold">{etat.texte}</p>
+                        {dateExamen && <p className="text-sm mt-0.5">Examen prévu le {dateExamen}</p>}
+                        {op !== "RETENUE" && dossier.bloc?.motifRefus && (
+                          <p className="text-sm mt-1 font-semibold">Motif : {dossier.bloc.motifRefus}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div>
                   <h4 className="font-bold text-on-surface mb-2 border-b border-[#F1F5F9] pb-1">Observations</h4>
                   <p className="text-sm text-on-surface-variant whitespace-pre-wrap">
@@ -274,7 +304,8 @@ function DossierCpaContent() {
                   </div>
                 )}
 
-                {role === "MAJOR" && (
+                {/* Une fois la CPA réalisée (décision rendue), il n'y a plus rien à vérifier au Bloc. */}
+                {role === "MAJOR" && !decision && (
                   <div className="flex justify-end pt-2">
                     <button
                       type="button"
