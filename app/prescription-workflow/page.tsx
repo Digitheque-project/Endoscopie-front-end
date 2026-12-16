@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonDossierPatient } from "@/components/patient-dossier/BoutonDossierPatient";
 import { useState, useRef, use, useEffect, useMemo, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { appendFinalSegment, capitalizeFirst, ensureEndsWithPunctuation } from "@/components/voice/formatTranscript";
@@ -424,15 +425,7 @@ const lastSavedTranscriptionRef = useRef("");
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => router.push(`/patient-dossier/${encodeURIComponent(prescriptionId)}/informations?from=operation`)}
-                  title="Voir le dossier patient"
-                  aria-label="Voir le dossier patient"
-                  className="flex items-center justify-center w-11 h-11 rounded-xl border border-white/30 bg-white/15 text-white hover:bg-white/25 transition-colors shrink-0"
-                >
-                  <span className="material-symbols-outlined text-2xl">description</span>
-                </button>
+                <BoutonDossierPatient prescriptionId={prescriptionId} />
               </div>
             </div>
           </section>

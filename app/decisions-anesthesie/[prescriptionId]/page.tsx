@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonDossierPatient } from "@/components/patient-dossier/BoutonDossierPatient";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
@@ -256,19 +257,7 @@ function PlanificationExamenContent() {
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    router.push(
-                      `/patient-dossier/${encodeURIComponent(prescriptionId)}/informations?from=decision&tab=${encodeURIComponent(medecinTab)}`,
-                    )
-                  }
-                  title="Voir le dossier patient complet"
-                  aria-label="Voir le dossier patient complet"
-                  className="flex items-center justify-center w-11 h-11 rounded-xl border border-[#F1F5F9] text-primary hover:bg-primary/10 transition-colors shrink-0"
-                >
-                  <span className="material-symbols-outlined text-2xl">description</span>
-                </button>
+                <BoutonDossierPatient prescriptionId={prescriptionId} />
               </section>
 
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
