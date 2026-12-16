@@ -6,6 +6,9 @@ import { apiJson } from "@/lib/api";
 import { getExamTypeBadgeClass } from "@/lib/exam-type-colors";
 import { capitalizeFirst } from "@/components/voice/formatTranscript";
 import { cleJour } from "@/lib/date-naive";
+import { decodeJwt } from "@/lib/auth";
+import { useAuth } from "@/contexts/AuthContext";
+import { exportRapportExcel, exportRapportPdf, type RapportExport } from "@/lib/exportRapport";
 
 type Period = "week" | "month";
 
@@ -32,6 +35,9 @@ export default function RapportPage() {
   const [stats, setStats] = useState<RapportStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exportOuvert, setExportOuvert] = useState(false);
+  const { accessToken } = useAuth();
+  const [exportEnCours, setExportEnCours] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +62,54 @@ export default function RapportPage() {
   const totalGenre = stats
     ? stats.parGenre.homme + stats.parGenre.femme + stats.parGenre.enfant + stats.parGenre.nonRenseigne
     : 0;
+  // Même export que les autres services (Accueil) : en-tête officiel, résumé, détail par examen.
+  const construireExport = (): RapportExport | null => {
+    if (!stats) return null;
+    const total = stats.parTypeExamen.reduce((n, e) => n + e.count, 0);
+    return {
+      // Nom du CHU lu dans le jeton de l'agent (jamais écrit en dur).
+      chu:
+        (accessToken ? decodeJwt(accessToken) : null)?.services?.find(
+          (sv) => sv.serviceName?.trim().toLowerCase() === "endoscopie",
+        )?.chu?.name ?? "",
+      titre: "Rapport d'activité — Endoscopie",
+      periode: stats.periode.label,
+      resume: [
+        { libelle: "Patients reçus", valeur: stats.totalPatients },
+        { libelle: "Hommes", valeur: stats.parGenre.homme },
+        { libelle: "Femmes", valeur: stats.parGenre.femme },
+        { libelle: "Enfants", valeur: stats.parGenre.enfant },
+        { libelle: "Genre non renseigné", valeur: stats.parGenre.nonRenseigne },
+      ],
+      sections: [
+        {
+          titre: "Examens par type",
+          colonnes: ["Examen", "Nombre", "Part"],
+          lignes: stats.parTypeExamen.map((e) => [
+            capitalizeFirst(e.typeExamen),
+            String(e.count),
+            total ? `${Math.round((e.count / total) * 100)} %` : "—",
+          ]),
+        },
+      ],
+    };
+  };
+
+  const exporter = async (format: "pdf" | "excel" | "imprimer") => {
+    setExportOuvert(false);
+    const modele = construireExport();
+    if (!modele) return;
+    setExportEnCours(true);
+    try {
+      await (format === "excel" ? exportRapportExcel(modele) : exportRapportPdf(modele, format === "imprimer" ? "imprimer" : "telecharger"));
+    } catch (e) {
+      console.error("Export du rapport impossible", e);
+      alert("L'export du rapport a échoué. Réessayez.");
+    } finally {
+      setExportEnCours(false);
+    }
+  };
+
   const maxExamCount = stats ? Math.max(1, ...stats.parTypeExamen.map((e) => e.count)) : 1;
 
   return (
@@ -105,6 +159,32 @@ export default function RapportPage() {
             >
               Aujourd&apos;hui
             </button>
+          </div>
+
+          <div className="relative print:hidden">
+            <button
+              type="button"
+              onClick={() => setExportOuvert((o) => !o)}
+              disabled={exportEnCours || !stats}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#005a76] disabled:opacity-60"
+            >
+              <span className="material-symbols-outlined text-[18px]">{exportEnCours ? "hourglass_top" : "print"}</span>
+              {exportEnCours ? "Export en cours…" : "Imprimer / Exporter"}
+              <span className="material-symbols-outlined text-[16px]">expand_more</span>
+            </button>
+            {exportOuvert && (
+              <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-xl border border-[#F1F5F9] bg-white py-1 shadow-lg">
+                <button type="button" onClick={() => void exporter("imprimer")} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-on-surface hover:bg-slate-50">
+                  <span className="material-symbols-outlined text-[18px] text-slate-400">print</span> Imprimer
+                </button>
+                <button type="button" onClick={() => void exporter("pdf")} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-on-surface hover:bg-slate-50">
+                  <span className="material-symbols-outlined text-[18px] text-red-500">picture_as_pdf</span> Exporter en PDF
+                </button>
+                <button type="button" onClick={() => void exporter("excel")} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-on-surface hover:bg-slate-50">
+                  <span className="material-symbols-outlined text-[18px] text-emerald-600">table_view</span> Exporter en Excel
+                </button>
+              </div>
+            )}
           </div>
         </section>
 

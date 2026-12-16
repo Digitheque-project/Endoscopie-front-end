@@ -1,5 +1,6 @@
 "use client";
 
+import { AjouterExamenSeance } from "@/components/endoscopie/AjouterExamenSeance";
 import { BoutonDossierPatient } from "@/components/patient-dossier/BoutonDossierPatient";
 import { useState, useRef, use, useEffect, useMemo, Suspense } from "react";
 import { useRouter } from "next/navigation";
@@ -282,7 +283,9 @@ const lastSavedTranscriptionRef = useRef("");
   // type d'examen correspondant plutôt qu'automatiquement en fin de dictée.
   // Examens de la séance déjà terminés (bouton « Examen suivant »), gardés pour la
   // séance du navigateur : l'ordre des examens est libre, le 2ᵉ peut passer avant le 1ᵉʳ.
-  const cleTermines = session ? `endo_examens_termines_${session.exams.map((e) => e.id).sort().join("_")}` : "";
+  // Par patient (et non par liste d'examens) : un examen ajouté en cours de séance change la
+  // liste, il ne doit pas faire oublier ceux déjà terminés.
+  const cleTermines = patientId ? `endo_examens_termines_${patientId}` : "";
   const lireTermines = (): string[] => {
     if (!cleTermines || typeof window === "undefined") return [];
     try {
@@ -425,7 +428,19 @@ const lastSavedTranscriptionRef = useRef("");
                   </div>
                 </div>
 
-                <BoutonDossierPatient prescriptionId={prescriptionId} />
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <AjouterExamenSeance
+                    prescriptionId={prescriptionId}
+                    dejaPresents={session?.sameSlot ? session.exams.map((e) => e.typeExamen) : [procedure || ""]}
+                    onAjoute={async (examen) => {
+                      // L'examen en cours est considéré comme fait : on passe tout de suite au
+                      // nouvel examen ; « Examen suivant » ramènera aux autres examens restants.
+                      marquerTermine(prescriptionId);
+                      await handleSwitchExam({ id: examen.id, patientId: patientId || "", typeExamen: examen.typeExamen, hasOperation: false, hasResultat: false });
+                    }}
+                  />
+                  <BoutonDossierPatient prescriptionId={prescriptionId} />
+                </div>
               </div>
             </div>
           </section>

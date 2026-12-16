@@ -7,6 +7,7 @@ import { use, Suspense, useState, useEffect } from "react";
 import { apiFetch, apiJson, apiUrl } from "@/lib/api";
 import { usePatient } from "@/contexts/PatientContext";
 import { fetchSessionSiblings, type SessionInfo } from "@/lib/exam-session";
+import { autresExamensDuJour, type AutreExamen } from "@/lib/examens-endoscopie";
 import { getExamTypeBadgeClass } from "@/lib/exam-type-colors";
 import { capitalizeFirst } from "@/components/voice/formatTranscript";
 
@@ -27,7 +28,8 @@ const checklistItems = [
 
 function ChecklistApresContent() {
   const router = useRouter();
-  const { patientId, prescriptionId, patientName, procedure } = usePatient();
+  const { patientId, prescriptionId, patientName, procedure, setPatientData } = usePatient();
+  const [examensSuivants, setExamensSuivants] = useState<AutreExamen[] | null>(null);
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [remarques, setRemarques] = useState("");
@@ -137,11 +139,55 @@ function ChecklistApresContent() {
     // getPendingReports côté backend, déjà basé sur la checklist après validée) — plus
     // besoin de choisir ici, on retourne directement au tableau de bord pour enchaîner
     // sur les autres patients.
+    // Autre examen du même patient aujourd'hui (pas sur le même créneau) : on le propose
+    // tout de suite au lieu de repasser par le Fil de travail pour le rechercher (16/12).
+    const seance = session?.sameSlot ? session.exams.map((e) => e.id) : [];
+    const autres = await autresExamensDuJour(patientId || "", [...seance, prescriptionId || ""]);
+    if (autres.length > 0) {
+      setExamensSuivants(autres);
+      return;
+    }
     router.push('/');
+  };
+
+  const commencerExamen = (examen: AutreExamen) => {
+    setPatientData({ patientId: examen.patientId, prescriptionId: examen.id, patientName: patientName || "", procedure: examen.typeExamen });
+    if (typeof window !== "undefined") sessionStorage.setItem("workflowStep", "Check-list Avant Endoscopie");
+    router.push('/checklists/avant');
   };
 
   return (
     <RequireRole role="MEDECIN">
+    {examensSuivants && (
+      <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-3">
+        <div role="dialog" aria-modal="true" className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-2xl">
+          <div>
+            <h3 className="text-lg font-extrabold text-[#0F172A]">Examen terminé</h3>
+            <p className="mt-1 text-sm text-[#64748B]">
+              {patientName || "Ce patient"} a encore {examensSuivants.length > 1 ? `${examensSuivants.length} examens` : "un examen"} aujourd&apos;hui.
+            </p>
+          </div>
+          <div className="space-y-2">
+            {examensSuivants.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => commencerExamen(e)}
+                className="flex w-full items-center justify-between rounded-xl border border-[#E2E8F0] px-4 py-3 text-left hover:border-[#006A8C] hover:bg-[#F0F7FF]"
+              >
+                <span className="text-sm font-bold text-[#0F172A]">{capitalizeFirst(e.typeExamen)}{e.heure ? ` — prévu à ${e.heure.replace(':', ' h ')}` : ''}</span>
+                <span className="text-xs font-bold text-[#006A8C]">Commencer</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-end">
+            <button type="button" onClick={() => router.push('/')} className="rounded-xl px-4 py-2 text-sm font-bold text-[#64748B] hover:bg-slate-100">
+              Plus tard (retour à l&apos;accueil)
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     <div className="bg-surface text-on-surface pb-24">
       <div className="flex justify-center pt-8 px-4">
         <div className="max-w-[56rem] w-full space-y-5">
