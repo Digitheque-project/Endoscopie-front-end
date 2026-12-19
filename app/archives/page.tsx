@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
+import { regrouperParPatient } from "@/lib/regrouperParPatient";
 import { useRouter } from "next/navigation";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { PageToolbar } from "@/components/layout/PageToolbar";
@@ -96,6 +97,18 @@ export default function ArchivesPage() {
       .then((data) => setExamTypes(Array.isArray(data) ? data : []))
       .catch(() => setExamTypes([]));
   }, []);
+
+  // Une seule archive par patient (19/12/2026) : la plus récente en tête,
+  // les passages précédents se déplient ; patients du plus récent au plus ancien.
+  const groupes = useMemo(() => regrouperParPatient(rows, (r) => r.patientId, (r) => r.dateDemande), [rows]);
+  const [ouverts, setOuverts] = useState<Set<string>>(new Set());
+  const basculer = (cle: string) =>
+    setOuverts((o) => {
+      const n = new Set(o);
+      if (n.has(cle)) n.delete(cle);
+      else n.add(cle);
+      return n;
+    });
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -237,7 +250,9 @@ export default function ArchivesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
-                  {rows.map((row) => {
+                  {groupes.map((g) => (
+                    <Fragment key={g.cle}>
+                  {(ouverts.has(g.cle) ? g.elements : [g.derniere]).map((row, i) => {
                     const openResultat = () => {
                       if (row.resultatDisponible) {
                         // Le compte rendu officiel complet (mêmes sections que celles
@@ -259,11 +274,23 @@ export default function ArchivesPage() {
                     return (
                       <tr
                         key={row.prescriptionId}
-                        className={priseEnChargeStripeClass(!!row.priseEnChargeId)}
+                        className={`${priseEnChargeStripeClass(!!row.priseEnChargeId)} ${i > 0 ? "bg-[#F8FAFC]" : ""}`}
                       >
                         <td className="px-4 py-3 text-sm">{new Date(row.dateDemande).toLocaleDateString("fr-FR")}</td>
                         <td className="px-4 py-3 text-sm font-semibold">
-                          <div>{row.patientNom} {row.patientPrenom}</div>
+                          {i === 0 ? (
+                            <>
+                              <div>{row.patientNom} {row.patientPrenom}</div>
+                              {g.elements.length > 1 && (
+                                <button type="button" onClick={() => basculer(g.cle)} className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-bold text-[#006A8C]">
+                                  <span className="material-symbols-outlined text-sm">{ouverts.has(g.cle) ? "expand_less" : "expand_more"}</span>
+                                  {g.elements.length} passages
+                                </button>
+                              )}
+                            </>
+                          ) : (
+                            <div className="pl-3 text-xs font-normal text-[#64748B]">↳ passage précédent</div>
+                          )}
                           <PriseEnChargeBadge priseEnChargeId={row.priseEnChargeId} className="mt-0.5" />
                         </td>
                         <td className="px-4 py-3 text-sm">
@@ -320,6 +347,8 @@ export default function ArchivesPage() {
                       </tr>
                     );
                   })}
+                    </Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>
