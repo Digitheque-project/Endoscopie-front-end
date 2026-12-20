@@ -7,6 +7,7 @@
  * tout de suite ; il rejoint la séance (compte rendu comme les examens multiples).
  */
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { TYPES_EXAMEN_ENDOSCOPIE } from "@/lib/examens-endoscopie";
@@ -75,7 +76,8 @@ export function AjouterExamenSeance({ prescriptionId, dejaPresents, onAjoute }: 
         Ajouter un examen
       </button>
 
-      {ouvert && (
+      {/* Fenêtre rendue dans <body> : le bandeau flouté de la page d'examen la coupait. */}
+      {ouvert && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-3" onClick={(e) => e.target === e.currentTarget && fermer()}>
           <div role="dialog" aria-modal="true" className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 text-[#0F172A] shadow-2xl">
             <div>
@@ -123,7 +125,8 @@ export function AjouterExamenSeance({ prescriptionId, dejaPresents, onAjoute }: 
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

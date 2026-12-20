@@ -6,6 +6,7 @@
  * une fenêtre par-dessus la page en cours — on ne quitte plus l'examen pour le consulter.
  */
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { PatientDossierInfoContent } from "@/components/patient-dossier/PatientDossierInfoContent";
 
 export function BoutonDossierPatient({ prescriptionId, className = "" }: { prescriptionId: string; className?: string }) {
@@ -35,7 +36,9 @@ export function BoutonDossierPatient({ prescriptionId, className = "" }: { presc
         Dossier patient
       </button>
 
-      {ouvert && (
+      {/* Fenêtre rendue dans <body> (20/12/2026) : dans un bandeau flouté
+          (backdrop-blur), un « fixed » restait enfermé et coupé dans le bandeau. */}
+      {ouvert && typeof document !== "undefined" && createPortal(
         <div
           className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-2 sm:p-6"
           onClick={(e) => e.target === e.currentTarget && setOuvert(false)}
@@ -53,7 +56,8 @@ export function BoutonDossierPatient({ prescriptionId, className = "" }: { presc
             </div>
             <PatientDossierInfoContent prescriptionId={prescriptionId} />
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

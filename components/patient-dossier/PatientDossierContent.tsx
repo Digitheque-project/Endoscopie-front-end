@@ -26,6 +26,43 @@ function getUrgenceBadge(priorite?: string | null): { label: string; icon: strin
   return { label: "Normale", icon: "check_circle", className: "bg-success-container text-success" };
 }
 
+/** Examen d'une prescription multi-examens, avec la décision du médecin. */
+type ExamenGroupe = {
+  id: string;
+  typeExamen: string;
+  statut: string;
+  typeAnesthesie?: string | null;
+  rdvStatut?: string | null;
+  motifRefus?: string | null;
+};
+
+const versExamen = (p: any): ExamenGroupe => ({
+  id: p.id,
+  typeExamen: p.typeExamen,
+  statut: p.statut,
+  typeAnesthesie: p.rendezVous?.typeAnesthesie ?? null,
+  rdvStatut: p.rendezVous?.statut ?? null,
+  motifRefus: p.motifRefus ?? null,
+});
+
+/**
+ * Décision du médecin lisible (20/12/2026) : avant, le Major ne voyait que
+ * « Confirmé » / « En attente », jamais ce que le médecin avait décidé.
+ */
+export function decisionMedecin(e: ExamenGroupe): { label: string; className: string } {
+  const annule = e.rdvStatut === "Annulé" || e.statut === "Annulé";
+  if (annule) return { label: "Refusé par le médecin", className: "bg-red-100 text-red-700" };
+  if (e.statut === "Confirmé" || e.rdvStatut === "Confirmé") {
+    return {
+      label: e.typeAnesthesie ? `Confirmé · anesthésie ${e.typeAnesthesie.toLowerCase()}` : "Confirmé",
+      className: "bg-emerald-100 text-emerald-700",
+    };
+  }
+  if (e.typeAnesthesie) return { label: `Décidé · anesthésie ${e.typeAnesthesie.toLowerCase()}`, className: "bg-sky-100 text-sky-800" };
+  if (e.statut === "A planifier") return { label: "À planifier", className: "bg-slate-100 text-slate-700" };
+  return { label: "En attente de décision", className: "bg-amber-100 text-amber-800" };
+}
+
 function computeAge(dateNaissance?: string | null): number | null {
   if (!dateNaissance) return null;
   const birth = new Date(dateNaissance);
@@ -45,7 +82,7 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
   const [prescription, setPrescription] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [examensGroupe, setExamensGroupe] = useState<{ id: string; typeExamen: string; statut: string }[]>([]);
+  const [examensGroupe, setExamensGroupe] = useState<ExamenGroupe[]>([]);
   // Action « Notifier Prescripteur » depuis le détail (décision rendue, anesthésie locale).
   const [confirmationEnCours, setConfirmationEnCours] = useState(false);
   const [erreurAction, setErreurAction] = useState<string | null>(null);
@@ -80,7 +117,7 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
     if (!prescription?.prescriptionExternalId) {
       setExamensGroupe(
         prescription
-          ? [{ id: prescription.id, typeExamen: prescription.typeExamen, statut: prescription.statut }]
+          ? [versExamen(prescription)]
           : [],
       );
       return;
@@ -91,22 +128,22 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
         if (cancelled) return;
         const exams = (Array.isArray(all) ? all : [])
           .filter((p) => p.prescriptionExternalId === prescription.prescriptionExternalId)
-          .map((p) => ({ id: p.id, typeExamen: p.typeExamen, statut: p.statut }))
+          .map(versExamen)
           .filter((e) => !!e.typeExamen);
         setExamensGroupe(
           exams.length
             ? exams
-            : [{ id: prescription.id, typeExamen: prescription.typeExamen, statut: prescription.statut }],
+            : [versExamen(prescription)],
         );
       })
       .catch((e) => {
         console.error("Erreur chargement des examens groupés :", e);
-        setExamensGroupe([{ id: prescription.id, typeExamen: prescription.typeExamen, statut: prescription.statut }]);
+        setExamensGroupe([versExamen(prescription)]);
       });
     return () => {
       cancelled = true;
     };
-  }, [prescription?.prescriptionExternalId, prescription?.typeExamen, prescription?.id, prescription?.statut]);
+  }, [prescription?.prescriptionExternalId, prescription?.typeExamen, prescription?.id, prescription?.statut, prescription?.rendezVous?.typeAnesthesie, prescription?.rendezVous?.statut]);
 
   if (isLoading) {
     return (
@@ -252,23 +289,37 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
               {examensGroupe.length > 1 ? (
                 <ul className="space-y-2">
                   {examensGroupe.map((exam) => {
-                    const confirme = exam.statut === "Confirmé";
+                    const d = decisionMedecin(exam);
                     return (
-                      <li key={exam.id} className="flex items-center justify-between gap-3">
-                        <span className="font-bold text-lg text-primary">• {capitalizeFirst(exam.typeExamen)}</span>
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
-                            confirme ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"
-                          }`}
-                        >
-                          {confirme ? "Confirmé" : "En attente"}
-                        </span>
+                      <li key={exam.id} className="space-y-0.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-bold text-lg text-primary">• {capitalizeFirst(exam.typeExamen)}</span>
+                          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${d.className}`}>
+                            {d.label}
+                          </span>
+                        </div>
+                        {exam.motifRefus && (exam.rdvStatut === "Annulé" || exam.statut === "Annulé") && (
+                          <p className="pl-4 text-xs text-red-700">Motif : {exam.motifRefus}</p>
+                        )}
                       </li>
                     );
                   })}
                 </ul>
               ) : (
-                <p className="font-bold text-lg text-primary">{capitalizeFirst(prescription.typeExamen)}</p>
+                <div className="space-y-1">
+                  <p className="font-bold text-lg text-primary">{capitalizeFirst(prescription.typeExamen)}</p>
+                  {prescription.rendezVous && (() => {
+                    const d = decisionMedecin(versExamen(prescription));
+                    return (
+                      <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${d.className}`}>
+                        {d.label}
+                      </span>
+                    );
+                  })()}
+                  {prescription.motifRefus && prescription.rendezVous?.statut === "Annulé" && (
+                    <p className="text-xs text-red-700">Motif : {prescription.motifRefus}</p>
+                  )}
+                </div>
               )}
             </section>
           </div>

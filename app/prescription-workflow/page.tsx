@@ -2,6 +2,7 @@
 
 import { AjouterExamenSeance } from "@/components/endoscopie/AjouterExamenSeance";
 import { BoutonDossierPatient } from "@/components/patient-dossier/BoutonDossierPatient";
+import { BoutonPrescrire } from "@/components/endoscopie/BoutonPrescrire";
 import { useState, useRef, use, useEffect, useMemo, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { appendFinalSegment, capitalizeFirst, ensureEndsWithPunctuation } from "@/components/voice/formatTranscript";
@@ -440,6 +441,7 @@ const lastSavedTranscriptionRef = useRef("");
                     }}
                   />
                   <BoutonDossierPatient prescriptionId={prescriptionId} />
+                  <BoutonPrescrire patientId={patientId || ""} />
                 </div>
               </div>
             </div>
