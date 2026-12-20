@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { useState, useEffect, use, Suspense } from "react";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { RequireRole } from "@/components/auth/RequireRole";
@@ -191,11 +193,12 @@ function ChecklistAvantContent() {
       // "Valide" = chaque item a une réponse concluante : "OUI", ou "NA" pour les deux
       // items qui l'autorisent (non applicable à ce patient — pas un oubli). "NON" reste
       // bloquant : un vrai risque signalé ne doit pas se fondre dans "checklist complète".
+      // Checklist « validée » = remplie : chaque item a reçu une réponse (20/12/2026). Un
+      // « NON » est une réponse (risque signalé, affiché en rouge dans le dossier de séance)
+      // et non un oubli : avant, un seul « NON » laissait la checklist « jamais cochée ».
       estValide: checklistItems.every((item) => {
         const answer = newAnswers[item.title];
-        if (answer === "OUI") return true;
-        if (answer === "NA" && item.buttons.includes("NA")) return true;
-        return false;
+        return !!answer && item.buttons.includes(answer);
       }),
     };
 
@@ -278,13 +281,13 @@ function ChecklistAvantContent() {
                           key={exam.id}
                           className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${getExamTypeBadgeClass(exam.typeExamen)}`}
                         >
-                          {capitalizeFirst(exam.typeExamen)}
+                          {libelleExamen(exam.typeExamen)}
                         </span>
                       ))}
                     </div>
                   ) : (
                     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${getExamTypeBadgeClass(procedure || "")}`}>
-                      {capitalizeFirst(procedure || "")}
+                      {libelleExamen(procedure)}
                     </span>
                   )}
                   <p className="text-sm text-[#475569] mt-1">Date : {rdvInfo?.date ?? "non planifiée"}</p>

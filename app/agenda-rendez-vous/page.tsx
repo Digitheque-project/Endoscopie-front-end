@@ -1,5 +1,6 @@
 "use client";
 
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { PageToolbar } from "@/components/layout/PageToolbar";
 import { apiJson, deleteRendezVous } from "@/lib/api";
@@ -420,7 +421,7 @@ function AgendaContent() {
               </header>
               <div className="p-5 space-y-3 text-sm">
                 <PriseEnChargeBadge priseEnChargeId={selected.priseEnChargeId} />
-                <div className="flex justify-between"><span className="text-on-surface-variant">Procédure</span><span className="font-semibold">{selected.typeExamen}</span></div>
+                <div className="flex justify-between"><span className="text-on-surface-variant">Procédure</span><span className="font-semibold">{libelleExamen(selected.typeExamen)}</span></div>
                 <div className="flex justify-between"><span className="text-on-surface-variant">Médecin</span><span className="font-semibold">{selected.medecin}</span></div>
                 <div className="flex justify-between"><span className="text-on-surface-variant">Salle</span><span className="font-semibold">{selected.salle}</span></div>
                 <div className="flex justify-between"><span className="text-on-surface-variant">Horaire</span><span className="font-semibold">{selected.heureDebut} – {selected.heureFin}</span></div>
@@ -483,7 +484,7 @@ function AgendaContent() {
                 <h2 className="text-lg font-headline font-bold">Supprimer ce rendez-vous ?</h2>
               </div>
               <p className="text-sm text-on-surface-variant mb-6">
-                Le rendez-vous de <span className="font-bold text-on-surface">{appToConfirmDelete.patient}</span> ({appToConfirmDelete.typeExamen}, {appToConfirmDelete.heureDebut}–{appToConfirmDelete.heureFin}) sera supprimé définitivement. Cette action est irréversible.
+                Le rendez-vous de <span className="font-bold text-on-surface">{appToConfirmDelete.patient}</span> ({libelleExamen(appToConfirmDelete.typeExamen)}, {appToConfirmDelete.heureDebut}–{appToConfirmDelete.heureFin}) sera supprimé définitivement. Cette action est irréversible.
               </p>
               <div className="flex justify-end gap-2">
                 <button

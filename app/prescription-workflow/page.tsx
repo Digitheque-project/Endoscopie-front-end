@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AjouterExamenSeance } from "@/components/endoscopie/AjouterExamenSeance";
 import { BoutonDossierPatient } from "@/components/patient-dossier/BoutonDossierPatient";
 import { BoutonPrescrire } from "@/components/endoscopie/BoutonPrescrire";
@@ -225,7 +227,38 @@ const lastSavedTranscriptionRef = useRef("");
     const nextIndex = Math.min(organIndexRef.current + 1, fields.length);
     organIndexRef.current = nextIndex;
     setOrganIndex(nextIndex);
+    // Curseur placé tout de suite sur l'organe suivant (20/12/2026) : le médecin peut
+    // taper sans recliquer dans le champ (voir l'effet « curseurEnAttente » ci-dessous).
+    curseurEnAttenteRef.current = nextIndex;
   };
+
+  // Organe dont le curseur doit être placé dès que son libellé est écrit dans le champ.
+  const curseurEnAttenteRef = useRef<number | null>(null);
+  useEffect(() => {
+    const index = curseurEnAttenteRef.current;
+    if (index === null) return;
+    const field = organFieldsRef.current[index];
+    const textarea = observationTextareaRef.current;
+    if (!field || !textarea) {
+      curseurEnAttenteRef.current = null;
+      return;
+    }
+    const labelPrefix = `${field.label} :`;
+    const labelStart = transcriptText.indexOf(labelPrefix);
+    if (labelStart === -1) return; // libellé pas encore écrit : on attend le rendu suivant
+    curseurEnAttenteRef.current = null;
+    let blockEnd = transcriptText.length;
+    for (const other of organFieldsRef.current) {
+      if (other.key === field.key) continue;
+      const pos = transcriptText.indexOf(`\n${other.label} :`, labelStart + labelPrefix.length);
+      if (pos !== -1 && pos < blockEnd) blockEnd = pos;
+    }
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(blockEnd, blockEnd);
+      textarea.scrollTop = Math.max(0, textarea.scrollHeight * (blockEnd / Math.max(1, transcriptText.length)) - textarea.clientHeight / 2);
+    });
+  }, [transcriptText, organIndex]);
 
   // Clic direct sur un organe de la liste — permet au médecin de revenir sur un organe
   // déjà décrit (ou d'en sauter un) sans attendre l'avancement automatique. Même geste
@@ -237,28 +270,8 @@ const lastSavedTranscriptionRef = useRef("");
     clearOrganAdvanceTimer();
     organIndexRef.current = index;
     setOrganIndex(index);
-
-    const field = organFieldsRef.current[index];
-    const textarea = observationTextareaRef.current;
-    if (!field || !textarea) return;
-    // "Label :" sans l'espace de fin — même raison qu'ailleurs : un organe resté vide
-    // puis quitté devient "Label :." (ponctuation automatique), pas "Label : ".
-    const labelPrefix = `${field.label} :`;
-    const labelStart = transcriptText.indexOf(labelPrefix);
-    if (labelStart === -1) return;
-    let blockEnd = transcriptText.length;
-    for (const other of organFieldsRef.current) {
-      if (other.key === field.key) continue;
-      const pos = transcriptText.indexOf(`\n${other.label} :`, labelStart + labelPrefix.length);
-      if (pos !== -1 && pos < blockEnd) blockEnd = pos;
-    }
-    // Après le re-render (organIndex déjà à jour au-dessus, mais le focus doit attendre
-    // que React ait bien reposé le DOM) — sans ce délai, le focus arrivait parfois avant
-    // que le textarea ne soit réellement prêt à recevoir une sélection.
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(blockEnd, blockEnd);
-    });
+    // Même placement du curseur que « Organe suivant » (effet curseurEnAttente).
+    curseurEnAttenteRef.current = index;
   };
 
   // Pause du micro : simple pause, on reste sur l'organe en cours. On ne passe à
@@ -304,6 +317,30 @@ const lastSavedTranscriptionRef = useRef("");
     const termines = new Set(lireTermines());
     return exams?.find((e) => e.id !== courant && !termines.has(e.id)) ?? null;
   };
+
+  // Examen fait = compte rendu enregistré, ou dictée terminée (« Examen suivant ») : il
+  // reste coché dans la liste des examens de la séance.
+  const examenFait = (exam: SessionInfo["exams"][number]) => exam.hasResultat || lireTermines().includes(exam.id);
+
+  // À l'arrivée sur la page, le premier examen de la séance pas encore fait est
+  // sélectionné par défaut (20/12/2026), quel que soit l'examen choisi dans la liste.
+  const premierChoixFaitRef = useRef(false);
+  useEffect(() => {
+    if (premierChoixFaitRef.current || !session?.sameSlot || !prescriptionId) return;
+    if (!session.exams.some((e) => e.id === prescriptionId)) return;
+    premierChoixFaitRef.current = true;
+    const premier = session.exams.find((e) => !examenFait(e));
+    if (!premier || premier.id === prescriptionId) return;
+    // Rien n'a encore été dicté : bascule simple, sans enregistrer l'examen quitté.
+    setTranscriptText("");
+    setMedicalNotes("");
+    setSavedMedicalNotes([]);
+    setPrescriptionPostActe("");
+    organIndexRef.current = 0;
+    setOrganIndex(0);
+    setPatientData({ prescriptionId: premier.id, procedure: premier.typeExamen });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, prescriptionId]);
 
   const handleSwitchExam = async (exam: SessionInfo["exams"][number]) => {
     if (!prescriptionId || exam.id === prescriptionId) return;
@@ -408,22 +445,23 @@ const lastSavedTranscriptionRef = useRef("");
                           <label
                             key={exam.id}
                             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition-all ${getExamTypeBadgeClass(exam.typeExamen)} ${
-                              exam.id === prescriptionId ? "ring-2 ring-white shadow-md" : "opacity-70 hover:opacity-100"
+                              exam.id === prescriptionId ? "ring-2 ring-white shadow-md" : examenFait(exam) ? "opacity-90 hover:opacity-100" : "opacity-70 hover:opacity-100"
                             }`}
+                            title={examenFait(exam) && exam.id !== prescriptionId ? "Examen déjà fait" : undefined}
                           >
                             <input
                               type="checkbox"
-                              checked={exam.id === prescriptionId}
+                              checked={exam.id === prescriptionId || examenFait(exam)}
                               onChange={() => handleSwitchExam(exam)}
                               className="h-3.5 w-3.5 rounded"
                             />
-                            {exam.typeExamen}
+                            {libelleExamen(exam.typeExamen)}
                           </label>
                         ))}
                       </div>
                     ) : (
                       <p className={`inline-flex items-center rounded-2xl px-4 py-2 text-2xl lg:text-3xl font-black uppercase tracking-wide ${getExamTypeBadgeClass(procedure || "")}`}>
-                        {procedure || "Non renseignée"}
+                        {libelleExamen(procedure) || "Non renseignée"}
                       </p>
                     )}
                   </div>

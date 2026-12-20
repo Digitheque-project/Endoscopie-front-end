@@ -13,9 +13,10 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { apiJson } from "@/lib/api";
+import { libelleExamen } from "@/lib/examens-endoscopie";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Donnees = { prescription: any; cpa: any; avant: any; operation: any; apres: any; resultat: any; notes: any[] };
+export type Donnees = { prescription: any; cpa: any; avant: any; operation: any; apres: any; resultat: any; notes: any[] };
 
 const charger = (chemin: string) => apiJson<any>(chemin).then((d) => d?.data ?? d ?? null).catch(() => null);
 
@@ -119,18 +120,136 @@ function Champs({ objet, exclure = [] }: { objet: any; exclure?: string[] }) {
   );
 }
 
-function Section({ titre, objet, exclure = [] }: { titre: string; objet: any; exclure?: string[] }) {
-  const vide = !objet || Object.entries(objet).every(([k, v]) => estTechnique(k) || exclure.includes(k) || estVide(v));
+function Section({ titre, icone = "description", objet, exclure = [], children }: { titre: string; icone?: string; objet?: any; exclure?: string[]; children?: ReactNode }) {
+  const vide = !children && (!objet || Object.entries(objet).every(([k, v]) => estTechnique(k) || exclure.includes(k) || estVide(v)));
   return (
-    <section className="break-inside-avoid rounded-xl border border-[#F1F5F9] bg-[#F8FAFC]/60 p-4">
-      <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#006A8C]">{titre}</h4>
-      {vide ? <p className="text-sm italic text-[#94A3B8]">Non renseigné.</p> : <Champs objet={objet} exclure={exclure} />}
+    <section className="break-inside-avoid rounded-xl border border-[#E2E8F0] bg-white p-4">
+      <h4 className="mb-2 flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-[#006A8C]">
+        <span className="material-symbols-outlined text-[18px]">{icone}</span>
+        {titre}
+      </h4>
+      {vide ? <p className="text-sm italic text-[#94A3B8]">Non renseigné.</p> : (
+        <>
+          {children}
+          {objet && <Champs objet={objet} exclure={exclure} />}
+        </>
+      )}
     </section>
+  );
+}
+
+// Check-list avant : chaque point en pastille Oui / Non / Non applicable (lecture rapide).
+const POINTS_AVANT: [string, string][] = [
+  ["identiteVerifiee", "Identité vérifiée"], ["procedureConfirmee", "Procédure confirmée"],
+  ["materielDisponible", "Matériel disponible"], ["risquesVerifies", "Risques vérifiés"],
+  ["jeuneRespecte", "Jeûne respecté"], ["preparationAdequate", "Préparation adéquate"],
+  ["validationCollegiale", "Validation collégiale clinique"], ["anticoagulantsArretes", "Anticoagulants arrêtés"],
+  ["antibioprophylaxie", "Antibioprophylaxie"], ["tenueAppropriee", "Tenue appropriée"],
+];
+
+function PointsChecklist({ avant }: { avant: any }) {
+  return (
+    <div className="mb-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+      {POINTS_AVANT.map(([cle, nom]) => {
+        const v = avant?.[cle];
+        const oui = v === true || v === "OUI";
+        const na = v === "NA";
+        return (
+          <div key={cle} className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${oui ? "bg-emerald-50 text-emerald-700" : na ? "bg-slate-50 text-slate-500" : "bg-red-50 text-red-700"}`}>
+            <span className="material-symbols-outlined text-[16px]">{oui ? "check_circle" : na ? "remove_circle" : "cancel"}</span>
+            {nom}
+            <span className="ml-auto font-normal">{oui ? "Oui" : na ? "Non applicable" : "Non"}</span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
 // Relations de la prescription déjà présentées dans leur propre section.
 const RELATIONS = ["checklistAvant", "checklistApres", "dossierCPA", "resultatEndoscopie", "operationEndoscopie", "rendezVous", "notes"];
+
+/** Tout le dossier d'un examen archivé (de la demande au compte rendu), en lecture seule. */
+export function ContenuExamen({ prescriptionId, onCharge }: { prescriptionId: string; onCharge?: (d: Donnees) => void }) {
+  const [d, setD] = useState<Donnees | null>(null);
+  useEffect(() => {
+    const id = encodeURIComponent(prescriptionId);
+    Promise.all([
+      charger(`/api/prescriptions/${id}`),
+      charger(`/api/dossiers-cpa/prescription/${id}`),
+      charger(`/api/checklists/avant/${id}`),
+      charger(`/api/operations/${id}`),
+      charger(`/api/checklists/apres/${id}`),
+      charger(`/api/resultats/${id}`),
+      charger(`/api/notes-dossier/${id}`),
+    ]).then(([prescription, cpa, avant, operation, apres, resultat, notes]) => {
+      const donnees: Donnees = {
+        prescription,
+        cpa: cpa ?? prescription?.dossierCPA ?? null,
+        avant: avant ?? prescription?.checklistAvant ?? null,
+        operation: operation ?? prescription?.operationEndoscopie ?? null,
+        apres: apres ?? prescription?.checklistApres ?? null,
+        resultat: resultat ?? prescription?.resultatEndoscopie ?? null,
+        notes: Array.isArray(notes) ? notes : Array.isArray(prescription?.notes) ? prescription.notes : [],
+      };
+      setD(donnees);
+      onCharge?.(donnees);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prescriptionId]);
+
+  if (!d) return <p className="p-3 text-sm text-[#94A3B8]">Chargement du dossier…</p>;
+
+  const prescripteur = d.prescription?.medecinPrescripteur;
+  const demande = d.prescription
+    ? {
+        ...d.prescription,
+        typeExamen: libelleExamen(d.prescription.typeExamen),
+        medecinPrescripteur:
+          prescripteur && typeof prescripteur === "object"
+            ? [prescripteur.nom, prescripteur.prenom].filter(Boolean).join(" ") || null
+            : prescripteur ?? null,
+      }
+    : null;
+  const rdv = d.prescription?.rendezVous
+    ? { ...d.prescription.rendezVous, salle: d.prescription.rendezVous.salle?.nom ?? null }
+    : null;
+  const pointsAvant = POINTS_AVANT.map(([c]) => c);
+  const op = d.operation;
+  const resultat = d.resultat ? { ...d.resultat, typeExamen: libelleExamen(d.resultat.typeExamen) } : null;
+
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <Section titre="Demande d'examen" icone="assignment" objet={demande} exclure={RELATIONS} />
+      <Section titre="Rendez-vous et décision" icone="event" objet={rdv} />
+      <Section titre="Consultation pré-anesthésique (CPA)" icone="vaccines" objet={d.cpa} exclure={["prescription", "rendezVous"]} />
+      <Section titre="Check-list avant l'examen" icone="fact_check" objet={d.avant} exclure={["prescription", "estValide", ...pointsAvant]}>
+        {d.avant && <PointsChecklist avant={d.avant} />}
+      </Section>
+      <Section titre="Déroulé de l'examen" icone="clinical_notes" objet={op} exclure={["prescription", "observationNotes"]}>
+        {op?.observationNotes && (
+          <div className="mb-2 rounded-lg bg-[#F0F7FA] p-3">
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Constatations dictées</p>
+            <p className="whitespace-pre-line text-sm text-[#0F172A]">{op.observationNotes}</p>
+          </div>
+        )}
+      </Section>
+      <Section titre="Check-list après l'examen" icone="task_alt" objet={d.apres} exclure={["prescription", "estValide"]} />
+      <Section titre="Compte rendu" icone="description" objet={resultat} exclure={["prescription", "isPublicShared", "sharedAt"]} />
+      <Section titre="Notes du dossier" icone="sticky_note_2">
+        {d.notes.length === 0 ? (
+          <p className="text-sm italic text-[#94A3B8]">Aucune note.</p>
+        ) : (
+          <div className="space-y-2">
+            {d.notes.map((n, i) => (
+              <div key={n.id ?? i} className="rounded-lg border border-[#E2E8F0] bg-white p-2"><Champs objet={n} /></div>
+            ))}
+          </div>
+        )}
+      </Section>
+    </div>
+  );
+}
 
 export default function DetailArchiveEndoscopie({
   prescriptionId,

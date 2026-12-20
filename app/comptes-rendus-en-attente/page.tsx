@@ -1,5 +1,6 @@
 "use client";
 
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { PageToolbar } from "@/components/layout/PageToolbar";
 import { RequireRole } from "@/components/auth/RequireRole";
@@ -195,7 +196,7 @@ const [rows, setRows] = useState<any[]>([]);
                               key={row.id}
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${getExamTypeBadgeClass(row.typeExamen)}`}
                             >
-                              {capitalizeFirst(row.typeExamen)}
+                              {libelleExamen(row.typeExamen)}
                             </span>
                           ))}
                         </div>

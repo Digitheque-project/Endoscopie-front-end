@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { getExamTypeBadgeClass } from "@/lib/exam-type-colors";
 import { capitalizeFirst } from "@/components/voice/formatTranscript";
 
@@ -47,7 +49,7 @@ export default function ProcedureCountsCard({
                   key={procedure}
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${getExamTypeBadgeClass(procedure)}`}
                 >
-                  {count} {capitalizeFirst(procedure)}
+                  {count} {libelleExamen(procedure)}
                 </span>
               ))}
             </div>

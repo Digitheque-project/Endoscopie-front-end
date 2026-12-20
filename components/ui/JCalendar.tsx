@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { useState, useMemo, useEffect } from "react";
 import { capitalizeFirst } from "@/components/voice/formatTranscript";
 import { cleJour } from "@/lib/date-naive";
@@ -164,7 +166,7 @@ export function JCalendar({
                     {app.statut}
                   </span>
                 </div>
-                <p className="text-xs text-on-surface-variant truncate mt-0.5">{capitalizeFirst(app.typeExamen)}</p>
+                <p className="text-xs text-on-surface-variant truncate mt-0.5">{libelleExamen(app.typeExamen)}</p>
                 <div className="flex items-center justify-between gap-2 mt-1.5 text-[10px] font-bold text-on-surface-variant">
                   {app.medecin && app.medecin !== "Médecin non assigné" ? (
                     <span className="flex items-center gap-1 min-w-0 truncate">
@@ -245,7 +247,7 @@ export function JCalendar({
                   <div
                     key={app.id}
                     onClick={() => onAppointmentClick?.(app)}
-                    title={`${app.typeExamen} — ${app.patient} — ${app.medecin}`}
+                    title={`${libelleExamen(app.typeExamen)} — ${app.patient} — ${app.medecin}`}
                     className={`absolute rounded-xl p-2.5 shadow-lg border-l-4 group cursor-pointer transition-all hover:scale-[1.02] hover:z-50 hover:shadow-2xl overflow-visible flex flex-col min-h-[150px] ${
                       app.statut.toUpperCase() === 'URGENT' || app.statut.toUpperCase() === 'PRIORITÉ'
                         ? 'border-tertiary bg-tertiary-fixed/40 animate-pulse' :
@@ -262,7 +264,7 @@ export function JCalendar({
                     }}
                   >
                     <div className="flex justify-between items-start gap-1.5">
-                      <h4 className="text-xs font-extrabold text-on-surface leading-tight truncate min-w-0 flex-1 group-hover:text-primary transition-colors">{capitalizeFirst(app.typeExamen)}</h4>
+                      <h4 className="text-xs font-extrabold text-on-surface leading-tight truncate min-w-0 flex-1 group-hover:text-primary transition-colors">{libelleExamen(app.typeExamen)}</h4>
                       <span className={`shrink-0 whitespace-nowrap text-[7px] font-bold px-1 py-0.5 rounded-full uppercase tracking-tight leading-none shadow-sm ${
                         app.statut.toUpperCase() === 'URGENT' ? 'bg-tertiary text-white' :
                         app.statut.toUpperCase() === 'CONFIRMÉ' ? 'bg-primary text-white' :
@@ -344,7 +346,7 @@ export function JCalendar({
                       .map(app => (
                         <div key={app.id}
                              onClick={() => onAppointmentClick?.(app)}
-                             title={`${app.patient} — ${app.typeExamen}`}
+                             title={`${app.patient} — ${libelleExamen(app.typeExamen)}`}
                              className="bg-surface-container-low/50 hover:bg-white border-l-2 border-primary p-2 rounded-xl cursor-pointer transition-all hover:shadow-md hover:scale-[1.02] min-w-0">
                           <p className="text-[10px] font-extrabold truncate text-on-surface">{app.patient}</p>
                           <p className="text-[9px] font-bold text-primary/70 tabular-nums">{app.heureDebut}</p>

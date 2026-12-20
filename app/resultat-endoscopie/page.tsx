@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { useRouter } from "next/navigation";
@@ -366,6 +368,20 @@ function ResultatEndoscopieContent() {
       .catch(() => { if (!cancelled) setSession(null); });
     return () => { cancelled = true; };
   }, [prescriptionId]);
+
+  // Plusieurs examens à rédiger (20/12/2026) : à l'arrivée, le premier examen de la séance
+  // sans compte rendu est sélectionné par défaut ; le médecin peut ensuite en choisir un autre.
+  const premierChoixFaitRef = useRef(false);
+  useEffect(() => {
+    if (premierChoixFaitRef.current || !session?.sameSlot || !prescriptionId) return;
+    if (!session.exams.some((e) => e.id === prescriptionId)) return;
+    premierChoixFaitRef.current = true;
+    const premier = session.exams.find((e) => !e.hasResultat);
+    if (premier && premier.id !== prescriptionId) {
+      setPatientData({ prescriptionId: premier.id, procedure: premier.typeExamen });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, prescriptionId]);
   // Simple référence de ce qui a été dicté par organe pendant l'opération (à côté du
   // libellé) — n'alimente plus le champ officiel du médecin en dessous, voir loadData.
   const [parsedOrganNotes, setParsedOrganNotes] = useState<Partial<Constatations>>({});
@@ -702,12 +718,15 @@ function ResultatEndoscopieContent() {
       // Session groupée : enchaîne sur l'examen suivant DE LA LISTE (position dans
       // session.exams) — même logique que l'opération — plutôt que "le premier sans
       // compte-rendu", pour un ordre prévisible qui couvre bien tous les examens un par un.
+      // Le compte rendu enregistré est déjà archivé (examen « Terminé » côté serveur). On
+      // reste sur la page tant qu'un examen de la séance n'a pas son compte rendu : le
+      // suivant est le premier de la liste encore sans compte rendu, quel que soit l'ordre
+      // choisi par le médecin (20/12/2026).
       const freshSession = await fetchSessionSiblings(prescriptionId).catch(() => null);
-      const currentIndex = freshSession?.exams.findIndex((e) => e.id === prescriptionId) ?? -1;
-      const next =
-        freshSession && currentIndex >= 0 && currentIndex < freshSession.exams.length - 1
-          ? freshSession.exams[currentIndex + 1]
-          : null;
+      const next = freshSession?.sameSlot
+        ? freshSession.exams.find((e) => e.id !== prescriptionId && !e.hasResultat) ?? null
+        : null;
+      if (freshSession) setSession(freshSession);
       setTimeout(() => {
         if (next) {
           setPatientData({ prescriptionId: next.id, procedure: next.typeExamen });
@@ -744,13 +763,13 @@ function ResultatEndoscopieContent() {
                         key={exam.id}
                         type="button"
                         onClick={() => handleChooseExam(exam)}
-                        title={`Rédiger le compte rendu de « ${exam.typeExamen} »`}
+                        title={`Rédiger le compte rendu de « ${libelleExamen(exam.typeExamen)} »`}
                         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-all ${getExamTypeBadgeClass(exam.typeExamen)} ${
                           exam.id === prescriptionId ? "ring-2 ring-blue-400 shadow-sm" : "opacity-70 hover:opacity-100"
                         }`}
                       >
                         {exam.hasResultat && <span className="material-symbols-outlined text-[14px]">check_circle</span>}
-                        {capitalizeFirst(exam.typeExamen)}
+                        {libelleExamen(exam.typeExamen)}
                       </button>
                     ))
                   )}
@@ -764,7 +783,7 @@ function ResultatEndoscopieContent() {
               </div>
               <div className="text-right text-sm text-[#475569]">
                 <p>Patient : <span className="font-semibold">{patientName || '—'}</span></p>
-                <p>Âge : <span className="font-semibold">{age || '—'}</span></p>
+                <p>Âge : <span className="font-semibold">{formData.responsable.age || age || '—'}</span></p>
               </div>
             </div>
           </div>

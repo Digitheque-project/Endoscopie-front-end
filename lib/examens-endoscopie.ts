@@ -39,3 +39,27 @@ export async function autresExamensDuJour(patientId: string, exclure: string[]):
     .map((p) => ({ id: p.id, patientId: p.patientId, typeExamen: p.typeExamen, heure: p.rendezVous.dateHeureDebut.slice(11, 16) }))
     .sort((a, b) => String(a.heure).localeCompare(String(b.heure)));
 }
+
+/**
+ * Nom complet d'un examen, sans abréviation (20/12/2026, demande du médecin) :
+ * « dilatation-oeso » → « Dilatation œsophagienne », « gpe » → « Gastrostomie percutanée
+ * endoscopique »… Même nom sur tous les écrans (opération, compte rendu, archives…).
+ */
+const NOMS_COMPLETS: { cles: string[]; nom: string }[] = [
+  { cles: ["recto", "sigmo"], nom: "Recto-sigmoïdoscopie" },
+  { cles: ["ligature"], nom: "Ligature de varices œsophagiennes" },
+  { cles: ["dilatation"], nom: "Dilatation œsophagienne" },
+  { cles: ["extraction"], nom: "Extraction de corps étranger" },
+  { cles: ["gpe", "gastrostomie"], nom: "Gastrostomie percutanée endoscopique" },
+  { cles: ["injection", "colle"], nom: "Injection de colle biologique" },
+  { cles: ["coloscopie"], nom: "Coloscopie" },
+  { cles: ["fibroscopie", "fogd"], nom: "Fibroscopie" },
+];
+
+export function libelleExamen(type?: string | null): string {
+  const brut = String(type ?? "").trim();
+  if (!brut) return "";
+  const t = brut.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const trouve = NOMS_COMPLETS.find((n) => n.cles.some((c) => t.includes(c)));
+  return trouve ? trouve.nom : brut.charAt(0).toUpperCase() + brut.slice(1);
+}

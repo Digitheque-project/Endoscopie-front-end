@@ -1,5 +1,6 @@
 "use client";
 
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { apiFetch, apiJson, apiUrl } from "@/lib/api";
@@ -655,13 +656,13 @@ function PlanificationContent() {
                     key={exam.id}
                     className={`text-sm leading-tight text-on-secondary-fixed ${exam.id === prescriptionId ? "font-extrabold" : "font-medium"}`}
                   >
-                    • {capitalizeFirst(exam.procedure)}
+                    • {libelleExamen(exam.procedure)}
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="text-sm font-bold text-on-secondary-fixed leading-tight">
-                {procedureParam ? capitalizeFirst(procedureParam) : "Examen non précisé"}
+                {procedureParam ? libelleExamen(procedureParam) : "Examen non précisé"}
               </p>
             )}
           </div>
@@ -699,7 +700,7 @@ function PlanificationContent() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-bold"
                 >
                   <span className="material-symbols-outlined text-[14px]">medical_services</span>
-                  {capitalizeFirst(exam.procedure)}
+                  {libelleExamen(exam.procedure)}
                 </span>
               ))}
             </div>
@@ -722,7 +723,7 @@ function PlanificationContent() {
                     }`}
                   >
                     {isPlanned && !isActive && <span className="material-symbols-outlined text-[14px]">check_circle</span>}
-                    {capitalizeFirst(exam.procedure)}
+                    {libelleExamen(exam.procedure)}
                   </button>
                 );
               })}

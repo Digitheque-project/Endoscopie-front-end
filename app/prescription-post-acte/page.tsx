@@ -1,5 +1,6 @@
 "use client";
 
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
@@ -120,7 +121,7 @@ function PrescriptionPostActeContent() {
                       key={exam.id}
                       className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide ${getExamTypeBadgeClass(exam.typeExamen)}`}
                     >
-                      {exam.typeExamen}
+                      {libelleExamen(exam.typeExamen)}
                     </span>
                   ))}
                 </div>
@@ -128,7 +129,7 @@ function PrescriptionPostActeContent() {
                 procedure && (
                   <div className="flex justify-center">
                     <p className={`inline-flex items-center rounded-2xl px-4 py-2 text-2xl lg:text-3xl font-black uppercase tracking-wide ${getExamTypeBadgeClass(procedure)}`}>
-                      {procedure}
+                      {libelleExamen(procedure)}
                     </p>
                   </div>
                 )

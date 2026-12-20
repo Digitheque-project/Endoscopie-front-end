@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { PageToolbar } from "@/components/layout/PageToolbar";
 import { apiJson, updateRendezVous, verifierStatutCpa } from "@/lib/api";
@@ -953,7 +955,7 @@ function PrescriptionsContent() {
                                 const rdvLabel = r.rendezVous?.dateHeureDebut
                                   ? `Planifié le ${new Date(r.rendezVous.dateHeureDebut).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short", ...FUSEAU_NAIF })}${r.rendezVous.salle?.nom ? ` — ${r.rendezVous.salle.nom}` : ""}`
                                   : STATUS_LABELS[r.status] || r.status;
-                                const label = capitalizeFirst(r.procedure);
+                                const label = libelleExamen(r.procedure);
                                 return (
                                   <span
                                     key={i}

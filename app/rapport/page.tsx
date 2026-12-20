@@ -1,5 +1,6 @@
 "use client";
 
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { useEffect, useState } from "react";
 import { apiJson } from "@/lib/api";
@@ -86,7 +87,7 @@ export default function RapportPage() {
           titre: "Examens par type",
           colonnes: ["Examen", "Nombre", "Part"],
           lignes: stats.parTypeExamen.map((e) => [
-            capitalizeFirst(e.typeExamen),
+            libelleExamen(e.typeExamen),
             String(e.count),
             total ? `${Math.round((e.count / total) * 100)} %` : "—",
           ]),
@@ -239,7 +240,7 @@ export default function RapportPage() {
                   {stats.parTypeExamen.map((row) => (
                     <div key={row.typeExamen} className="flex items-center gap-4">
                       <span className={`w-56 shrink-0 truncate rounded-full px-2.5 py-1 text-center text-[11px] font-bold ${getExamTypeBadgeClass(row.typeExamen)}`}>
-                        {capitalizeFirst(row.typeExamen)}
+                        {libelleExamen(row.typeExamen)}
                       </span>
                       <div className="flex-1 h-2.5 rounded-full bg-surface-container-high overflow-hidden">
                         <div

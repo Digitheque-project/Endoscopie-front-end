@@ -1,5 +1,8 @@
 "use client";
+import { BoutonDossierPatient } from "@/components/patient-dossier/BoutonDossierPatient";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiJson, updateRendezVous } from "@/lib/api";
@@ -267,6 +270,8 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
+          {/* Dossier CHU du patient, lisible sans quitter la page (20/12/2026). */}
+          <BoutonDossierPatient prescriptionId={String(prescription.id)} />
           <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shrink-0 ${urgenceBadge.className}`}>
             <span className="material-symbols-outlined text-sm">{urgenceBadge.icon}</span>
             {urgenceBadge.label}
@@ -293,7 +298,7 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
                     return (
                       <li key={exam.id} className="space-y-0.5">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="font-bold text-lg text-primary">• {capitalizeFirst(exam.typeExamen)}</span>
+                          <span className="font-bold text-lg text-primary">• {libelleExamen(exam.typeExamen)}</span>
                           <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${d.className}`}>
                             {d.label}
                           </span>
@@ -307,7 +312,7 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
                 </ul>
               ) : (
                 <div className="space-y-1">
-                  <p className="font-bold text-lg text-primary">{capitalizeFirst(prescription.typeExamen)}</p>
+                  <p className="font-bold text-lg text-primary">{libelleExamen(prescription.typeExamen)}</p>
                   {prescription.rendezVous && (() => {
                     const d = decisionMedecin(versExamen(prescription));
                     return (
@@ -349,53 +354,6 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
               <p className="text-sm text-on-surface-variant">Salle</p>
             </>
           )}
-          <div className="flex justify-end mt-auto pt-2">
-            {aDecider ? (
-              // Le médecin décide depuis le détail, sans repasser par la liste (où le
-              // patient se perd quand elle est longue).
-              <button
-                type="button"
-                onClick={() =>
-                  router.push(`/decisions-anesthesie/${encodeURIComponent(prescription.id)}?tab=${encodeURIComponent(tab || "a-decider")}`)
-                }
-                className="px-4 py-1.5 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-[#005a76] hover:scale-105 active:scale-95 transition-all cursor-pointer"
-              >
-                Décider
-              </button>
-            ) : decisionRendue && typeAnesthesie === "Générale" ? (
-              <button
-                type="button"
-                onClick={handleDemanderCpa}
-                title="Demander la consultation pré-anesthésique au Bloc"
-                className="px-4 py-1.5 rounded-full bg-[#EA580C] text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-              >
-                Demander CPA
-              </button>
-            ) : decisionRendue && typeAnesthesie === "Locale" ? (
-              <button
-                type="button"
-                disabled={confirmationEnCours}
-                onClick={handleNotifierPrescripteur}
-                className="px-4 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer"
-              >
-                {confirmationEnCours ? "Envoi…" : "Notifier Prescripteur"}
-              </button>
-            ) : prescription.statut === "A planifier" ? (
-              <button
-                type="button"
-                onClick={handlePlanifier}
-                title="Planifier le rendez-vous de cet examen"
-                className="px-3 py-1 rounded-full bg-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-[#005a76] hover:scale-105 active:scale-95 transition-all cursor-pointer"
-              >
-                Planifier
-              </button>
-            ) : (
-              <span className="px-3 py-1 rounded-full bg-tertiary-fixed text-tertiary text-xs font-bold uppercase tracking-wider">
-                {prescription.statut}
-              </span>
-            )}
-          </div>
-          {erreurAction && <p className="mt-2 text-right text-xs font-semibold text-error">{erreurAction}</p>}
         </div>
 
         {/* Précautions & alertes saisies par le prescripteur d'origine (allergies,
@@ -412,6 +370,58 @@ export function PatientDossierContent({ prescriptionId, tab }: PatientDossierCon
           </div>
         )}
         </div>
+      </section>
+
+      {/* Action principale (Planifier, Décider…) sortie de la carte du prescripteur et
+          placée en grand, en bas à droite de la page (20/12/2026, demande du Major). */}
+      <section className="flex flex-col items-end gap-1">
+      <div className="flex justify-end">
+        {aDecider ? (
+          // Le médecin décide depuis le détail, sans repasser par la liste (où le
+          // patient se perd quand elle est longue).
+          <button
+            type="button"
+            onClick={() =>
+              router.push(`/decisions-anesthesie/${encodeURIComponent(prescription.id)}?tab=${encodeURIComponent(tab || "a-decider")}`)
+            }
+            className="px-8 py-3.5 rounded-2xl shadow-lg bg-primary text-white text-base font-bold uppercase tracking-wider hover:bg-[#005a76] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          >
+            Décider
+          </button>
+        ) : decisionRendue && typeAnesthesie === "Générale" ? (
+          <button
+            type="button"
+            onClick={handleDemanderCpa}
+            title="Demander la consultation pré-anesthésique au Bloc"
+            className="px-8 py-3.5 rounded-2xl shadow-lg bg-[#EA580C] text-white text-base font-bold uppercase tracking-wider hover:opacity-90 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          >
+            Demander CPA
+          </button>
+        ) : decisionRendue && typeAnesthesie === "Locale" ? (
+          <button
+            type="button"
+            disabled={confirmationEnCours}
+            onClick={handleNotifierPrescripteur}
+            className="px-8 py-3.5 rounded-2xl shadow-lg bg-emerald-600 text-white text-base font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer"
+          >
+            {confirmationEnCours ? "Envoi…" : "Notifier Prescripteur"}
+          </button>
+        ) : prescription.statut === "A planifier" ? (
+          <button
+            type="button"
+            onClick={handlePlanifier}
+            title="Planifier le rendez-vous de cet examen"
+            className="px-8 py-3.5 rounded-2xl shadow-lg bg-primary text-white text-base font-bold uppercase tracking-wider hover:bg-[#005a76] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          >
+            Planifier
+          </button>
+        ) : (
+          <span className="px-5 py-2.5 rounded-2xl bg-tertiary-fixed text-tertiary text-sm font-bold uppercase tracking-wider">
+            {prescription.statut}
+          </span>
+        )}
+      </div>
+      {erreurAction && <p className="mt-2 text-right text-xs font-semibold text-error">{erreurAction}</p>}
       </section>
     </>
   );

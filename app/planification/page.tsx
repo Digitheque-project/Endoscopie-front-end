@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { apiFetch, apiJson } from "@/lib/api";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -194,7 +196,7 @@ function PlanificationContent() {
           </div>
           <div className="mt-4">
             <p className="text-[10px] font-bold text-on-secondary-fixed-variant uppercase tracking-wider mb-1">EXAMEN DEMANDÉ</p>
-            <p className="text-sm font-bold text-on-secondary-fixed leading-tight">{typeExamen}</p>
+            <p className="text-sm font-bold text-on-secondary-fixed leading-tight">{libelleExamen(typeExamen)}</p>
           </div>
         </div>
       </section>

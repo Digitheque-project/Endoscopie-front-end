@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -154,7 +156,7 @@ function DossierCpaContent() {
                   </p>
                   {dossier.prescription?.typeExamen && (
                     <span className={`inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${getExamTypeBadgeClass(dossier.prescription.typeExamen)}`}>
-                      {dossier.prescription.typeExamen}
+                      {libelleExamen(dossier.prescription.typeExamen)}
                     </span>
                   )}
                 </div>

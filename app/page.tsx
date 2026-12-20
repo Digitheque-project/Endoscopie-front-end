@@ -1,5 +1,6 @@
 "use client";
 
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
@@ -513,7 +514,7 @@ export default function Home() {
                                 key={i}
                                 className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-[11px] font-bold ${getExamTypeBadgeClass(it.procedure)}`}
                               >
-                                {capitalizeFirst(it.procedure)}
+                                {libelleExamen(it.procedure)}
                               </span>
                             ))}
                             {isGrouped && (

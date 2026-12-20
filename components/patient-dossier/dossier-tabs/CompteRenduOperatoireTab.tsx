@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { useEffect, useState } from "react";
 import { apiJson } from "@/lib/api";
 import { AccordionSection } from "./AccordionSection";
@@ -70,14 +72,14 @@ export function CompteRenduOperatoireTab({ patientId }: CompteRenduOperatoireTab
           <AccordionSection
             key={r.id ?? i}
             number={String(i + 1).padStart(2, "0")}
-            title={r.prescription?.typeExamen ? capitalizeFirst(r.prescription.typeExamen) : "Compte rendu"}
+            title={r.prescription?.typeExamen ? libelleExamen(r.prescription.typeExamen) : "Compte rendu"}
             subtitle={r.dateCreation ? new Date(r.dateCreation).toLocaleDateString("fr-FR") : undefined}
             isComplete
             defaultOpen={i === 0}
           >
             {r.prescription?.typeExamen && (
               <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${getExamTypeBadgeClass(r.prescription.typeExamen)}`}>
-                {capitalizeFirst(r.prescription.typeExamen)}
+                {libelleExamen(r.prescription.typeExamen)}
               </span>
             )}
             <div className="space-y-2 text-xs">

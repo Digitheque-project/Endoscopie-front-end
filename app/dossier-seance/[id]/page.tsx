@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
@@ -10,6 +12,7 @@ import { mapProcedureToExamType, getConstatationsFields } from "@/lib/examOrgans
 import { PriseEnChargeBadge } from "@/components/patient/PriseEnChargeBadge";
 import { getExamTypeBadgeClass } from "@/lib/exam-type-colors";
 import { FUSEAU_NAIF } from "@/lib/date-naive";
+import { fetchSessionSiblings, type SessionInfo } from "@/lib/exam-session";
 
 function computeAge(dateNaissance?: string | null): number | null {
   if (!dateNaissance) return null;
@@ -66,6 +69,13 @@ function DossierSeanceContent() {
   const [prescription, setPrescription] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Tous les examens de la même séance (20/12/2026) : le compte rendu les affiche tous,
+  // le dossier de séance aussi — sinon un examen ajouté pendant la séance n'apparaissait pas ici.
+  const [session, setSession] = useState<SessionInfo | null>(null);
+  useEffect(() => {
+    if (!params.id) return;
+    fetchSessionSiblings(params.id).then(setSession).catch(() => setSession(null));
+  }, [params.id]);
 
   useEffect(() => {
     if (!params.id) return;
@@ -187,9 +197,25 @@ function DossierSeanceContent() {
                   .filter(Boolean).join(" • ")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
+                {session?.sameSlot && session.exams.length > 1 ? (
+                  session.exams.map((e) => (
+                    <a
+                      key={e.id}
+                      href={`/dossier-seance/${encodeURIComponent(e.id)}${from ? `?from=${encodeURIComponent(from)}` : ""}`}
+                      title={e.hasResultat ? "Compte rendu enregistré" : "Compte rendu à rédiger"}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${getExamTypeBadgeClass(e.typeExamen)} ${
+                        e.id === prescription.id ? "ring-2 ring-[#006A8C]" : "opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      {e.hasResultat && <span className="material-symbols-outlined text-[14px]">check_circle</span>}
+                      {libelleExamen(e.typeExamen)}
+                    </a>
+                  ))
+                ) : (
                 <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${getExamTypeBadgeClass(prescription.typeExamen)}`}>
-                  {prescription.typeExamen}
+                  {libelleExamen(prescription.typeExamen)}
                 </span>
+                )}
                 {rdv?.typeExamenSecondaire && (
                   <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${getExamTypeBadgeClass(rdv.typeExamenSecondaire)}`}>
                     + {rdv.typeExamenSecondaire}
@@ -206,8 +232,10 @@ function DossierSeanceContent() {
                 </p>
               )}
               <div className="flex gap-2 mt-1">
-                <StatusBadge ok={!!ca?.estValide} label="Checklist avant" />
-                <StatusBadge ok={!!cap?.estValide} label="Checklist après" />
+                {/* Checklist faite = validée, ou l'examen a eu lieu après elle (anciens dossiers
+                    enregistrés avant le 20/12/2026, où un seul « Non » empêchait la validation). */}
+                <StatusBadge ok={!!ca?.estValide || (!!ca && !!op)} label="Checklist avant" />
+                <StatusBadge ok={!!cap?.estValide || (!!cap && !!prescription.resultatEndoscopie)} label="Checklist après" />
                 <StatusBadge ok={!!(op?.observationNotes)} label="Notes opération" />
               </div>
             </div>
@@ -227,6 +255,7 @@ function DossierSeanceContent() {
                   { key: "materielDisponible", label: "Matériel disponible" },
                   { key: "risquesVerifies", label: "Risques vérifiés" },
                   { key: "preparationAdequate", label: "Préparation adéquate" },
+                  { key: "validationCollegiale", label: "Validation collégiale clinique" },
                 ].map(({ key, label }) => {
                   // "Antibioprophylaxie" / "Anticoagulants arrêtés" sont stockés en texte
                   // ("OUI"/"NON"/"NA", voir schema.prisma) — les autres restent des
@@ -236,11 +265,12 @@ function DossierSeanceContent() {
                   const value = (ca as any)[key];
                   const isNA = value === "NA";
                   const isChecked = value === true || value === "OUI";
+                  const isNon = value === "NON" || (value === false && (!!ca.estValide || !!op));
                   return (
                     <div
                       key={key}
                       className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${
-                        isChecked ? "bg-emerald-50 text-emerald-700" : isNA ? "bg-[#F8F9FB] text-[#64748B]" : "bg-[#F8F9FB] text-slate-400"
+                        isChecked ? "bg-emerald-50 text-emerald-700" : isNA ? "bg-[#F8F9FB] text-[#64748B]" : isNon ? "bg-red-50 text-red-700" : "bg-[#F8F9FB] text-slate-400"
                       }`}
                     >
                       <span className="material-symbols-outlined text-[14px]">
@@ -254,7 +284,7 @@ function DossierSeanceContent() {
               </div>
               {ca.observations && <Field label="Observations" value={ca.observations} />}
               <div className="pt-2 border-t border-[#F1F5F9]">
-                <StatusBadge ok={ca.estValide} label={ca.estValide ? "Checklist validée" : "Non validée"} />
+                <StatusBadge ok={ca.estValide || !!op} label={ca.estValide || op ? "Checklist remplie" : "Non remplie"} />
               </div>
             </Section>
           ) : (
@@ -326,7 +356,7 @@ function DossierSeanceContent() {
               <Field label="Prescriptions post-acte" value={cap.prescriptionsPostActe} />
               <Field label="Remarques" value={cap.remarques} />
               <div className="pt-2 border-t border-[#F1F5F9]">
-                <StatusBadge ok={cap.estValide} label={cap.estValide ? "Checklist validée" : "Non validée"} />
+                <StatusBadge ok={cap.estValide || !!prescription.resultatEndoscopie} label={cap.estValide || prescription.resultatEndoscopie ? "Checklist validée" : "Non validée"} />
               </div>
             </Section>
           ) : (

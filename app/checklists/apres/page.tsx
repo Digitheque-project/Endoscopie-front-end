@@ -1,5 +1,7 @@
 "use client";
 
+
+import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { useRouter } from "next/navigation";
@@ -87,7 +89,7 @@ function ChecklistApresContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prescriptionId]);
 
-  const saveChecklist = async (newAnswers: Record<string, string>, newRemarques: string) => {
+  const saveChecklist = async (newAnswers: Record<string, string>, newRemarques: string, valider = false) => {
     if (!prescriptionId || !patientId) return;
 
     const payload = {
@@ -96,7 +98,9 @@ function ChecklistApresContent() {
       confirmationEtiquetage: newAnswers["Confirmation & Étiquetage"] || null,
       prescriptionsPostActe: newAnswers["Prescriptions Post-Acte"] || null,
       remarques: newRemarques,
-      estValide: Object.keys(titleToDbKey).every(title => !!newAnswers[title]),
+      // « Valider et terminer » valide la checklist (20/12/2026) : avant, elle ne l'était que
+      // si chaque item avait été cliqué, d'où une checklist après tantôt cochée, tantôt non.
+      estValide: valider || Object.keys(titleToDbKey).every(title => !!newAnswers[title]),
     };
 
     try {
@@ -134,7 +138,7 @@ function ChecklistApresContent() {
   };
 
   const handleValiderEtTerminer = async () => {
-    await saveChecklist(answers, remarques);
+    await saveChecklist(answers, remarques, true);
     // Le patient apparaît désormais automatiquement dans "Comptes rendus" (voir
     // getPendingReports côté backend, déjà basé sur la checklist après validée) — plus
     // besoin de choisir ici, on retourne directement au tableau de bord pour enchaîner
@@ -175,7 +179,7 @@ function ChecklistApresContent() {
                 onClick={() => commencerExamen(e)}
                 className="flex w-full items-center justify-between rounded-xl border border-[#E2E8F0] px-4 py-3 text-left hover:border-[#006A8C] hover:bg-[#F0F7FF]"
               >
-                <span className="text-sm font-bold text-[#0F172A]">{capitalizeFirst(e.typeExamen)}{e.heure ? ` — prévu à ${e.heure.replace(':', ' h ')}` : ''}</span>
+                <span className="text-sm font-bold text-[#0F172A]">{libelleExamen(e.typeExamen)}{e.heure ? ` — prévu à ${e.heure.replace(':', ' h ')}` : ''}</span>
                 <span className="text-xs font-bold text-[#006A8C]">Commencer</span>
               </button>
             ))}
@@ -211,13 +215,13 @@ function ChecklistApresContent() {
                       key={exam.id}
                       className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${getExamTypeBadgeClass(exam.typeExamen)}`}
                     >
-                      {capitalizeFirst(exam.typeExamen)}
+                      {libelleExamen(exam.typeExamen)}
                     </span>
                   ))}
                 </div>
               ) : (
                 <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold mt-1 ${getExamTypeBadgeClass(procedure || "")}`}>
-                  {capitalizeFirst(procedure || "")}
+                  {libelleExamen(procedure)}
                 </span>
               )}
             </div>
