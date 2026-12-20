@@ -1,3 +1,24 @@
+/* Couleurs du module de prescription (thème Clinique), absentes du thème de
+   l'Endoscopie : sans elles, les fenêtres (fond var(--card)) étaient
+   transparentes (20/12/2026). */
+:root {
+  --card: #ffffff;
+  --input: #ebebeb;
+  --bdr: #e2e8f0;
+  --bdr-soft: #f1f5f9;
+  --txt: #1e293b;
+  --txt2: #64748b;
+  --txt3: #94a3b8;
+  --navy: #006A8C;
+  --navy-hover: #004A66;
+  --navy-lt: #E6F2F6;
+  --green: #2ECC71;
+  --green-lt: #EAFDF3;
+  --red: #E74C3C;
+  --red-bdr: #FADBD8;
+  --red-lt: #FDEDEC;
+}
+
 /* ============================================================================
  * prescription-suite.css
  * ----------------------------------------------------------------------------
