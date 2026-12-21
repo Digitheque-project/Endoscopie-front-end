@@ -10,6 +10,7 @@ import { capitalizeFirst } from "@/components/voice/formatTranscript";
 import { cleJour } from "@/lib/date-naive";
 import { decodeJwt } from "@/lib/auth";
 import { useAuth } from "@/contexts/AuthContext";
+import RapportService from "@/components/RapportService";
 import { exportRapportExcel, exportRapportPdf, type RapportExport } from "@/lib/exportRapport";
 
 type Period = "week" | "month";
@@ -19,6 +20,22 @@ interface RapportStats {
   totalPatients: number;
   parGenre: { homme: number; femme: number; enfant: number; nonRenseigne: number };
   parTypeExamen: { typeExamen: string; count: number }[];
+}
+
+/** Examens réalisés de la période, avec une colonne par type d'examen rencontré. */
+async function chargerRapport(du: string, au: string) {
+  const examens = await apiJson<{ date: string; typeExamen: string; genre: string }[]>(`/api/rapport/journal?du=${du}&au=${au}`);
+  const types = [...new Set(examens.map((e) => libelleExamen(e.typeExamen)))].sort((a, b) => a.localeCompare(b, "fr"));
+  return {
+    colonnes: [
+      { cle: "total", titre: "Examens réalisés" },
+      ...types.map((t) => ({ cle: `type:${t}`, titre: t })),
+      { cle: "homme", titre: "Hommes" },
+      { cle: "femme", titre: "Femmes" },
+      { cle: "enfant", titre: "Enfants" },
+    ],
+    faits: examens.map((e) => ({ date: e.date, cles: ["total", `type:${libelleExamen(e.typeExamen)}`, e.genre] })),
+  };
 }
 
 function shiftDate(date: Date, period: Period, direction: 1 | -1): Date {
@@ -64,16 +81,17 @@ export default function RapportPage() {
   const totalGenre = stats
     ? stats.parGenre.homme + stats.parGenre.femme + stats.parGenre.enfant + stats.parGenre.nonRenseigne
     : 0;
+  // Nom du CHU lu dans le jeton de l'agent (jamais écrit en dur).
+  const chu =
+    (accessToken ? decodeJwt(accessToken) : null)?.services?.find(
+      (sv) => sv.serviceName?.trim().toLowerCase() === "endoscopie",
+    )?.chu?.name ?? "";
   // Même export que les autres services (Accueil) : en-tête officiel, résumé, détail par examen.
   const construireExport = (): RapportExport | null => {
     if (!stats) return null;
     const total = stats.parTypeExamen.reduce((n, e) => n + e.count, 0);
     return {
-      // Nom du CHU lu dans le jeton de l'agent (jamais écrit en dur).
-      chu:
-        (accessToken ? decodeJwt(accessToken) : null)?.services?.find(
-          (sv) => sv.serviceName?.trim().toLowerCase() === "endoscopie",
-        )?.chu?.name ?? "",
+      chu,
       titre: "Rapport d'activité — Endoscopie",
       periode: stats.periode.label,
       resume: [
@@ -117,6 +135,12 @@ export default function RapportPage() {
   return (
     <AppShell>
       <div className={PAGE_CONTENT_CLASS}>
+        <RapportService
+          service="Endoscopie"
+          chu={chu}
+          charger={chargerRapport}
+          note="Un examen est compté le jour où sa checklist après examen est validée. Enfants : moins de 18 ans."
+        />
         <section className="flex flex-wrap items-center justify-between gap-4 bg-surface-container-low p-5 rounded-xl">
           <div className="flex items-center gap-2 bg-white rounded-full p-1 border border-[#F1F5F9]">
             <button
