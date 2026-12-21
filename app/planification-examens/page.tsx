@@ -1,5 +1,6 @@
 "use client";
 
+import { alerteModale } from "../../lib/boite-dialogue";
 import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { RequireRole } from "@/components/auth/RequireRole";
@@ -587,7 +588,7 @@ function PlanificationContent() {
     setHeureFin("10:00");
     setObservations("");
     // Message de retour visuel optionnel
-    alert("Planification annulée : les champs ont été réinitialisés.");
+    alerteModale("Planification annulée : les champs ont été réinitialisés.");
   };
 
   const selectedStartDate = buildDateTime(date, heureDebut);

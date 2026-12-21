@@ -1,5 +1,6 @@
 "use client";
 
+import { alerteModale } from "../../lib/boite-dialogue";
 import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { PageToolbar } from "@/components/layout/PageToolbar";
@@ -217,7 +218,7 @@ function AgendaContent() {
       console.error("Erreur suppression rendez-vous :", e);
       const message = e instanceof Error ? e.message : "Échec de la suppression du rendez-vous.";
       setDeleteError(message);
-      window.alert(message);
+      alerteModale(message);
     } finally {
       setIsDeleting(false);
     }

@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmerModale } from "../../../lib/boite-dialogue";
 import { useEffect, useState } from 'react';
 import { Copy, Check, Trash2, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -138,7 +139,7 @@ export default function ServicesExternesPage() {
   };
 
   const handleDeleteService = async (id: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer ce service?')) return;
+    if (!await confirmerModale('Êtes-vous sûr de vouloir supprimer ce service?')) return;
 
     try {
       const res = await fetch(`${API_URL}/api/services-externes/${id}`, {

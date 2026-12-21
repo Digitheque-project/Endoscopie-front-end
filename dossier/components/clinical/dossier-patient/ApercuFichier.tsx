@@ -1,4 +1,5 @@
 "use client";
+import { alerteModale } from "../../../../lib/boite-dialogue";
 import { lireTokenStocke } from "@/dossier/lib/auth/central-session";
 
 import React, { useEffect, useState } from "react";
@@ -96,7 +97,7 @@ export function ApercuFichier({ url }: { url: string }) {
       else window.location.href = u;
     } catch {
       fenetre?.close();
-      alert("Impossible d'ouvrir le fichier.");
+      alerteModale("Impossible d'ouvrir le fichier.");
     }
   };
 

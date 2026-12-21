@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmerModale } from "../../../lib/boite-dialogue";
 import { useEffect, useState } from 'react';
 import { Trash2, Plus, Check, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -125,7 +126,7 @@ export default function ServiceSourcesPage() {
   };
 
   const handleDeleteService = async (id: string) => {
-    if (confirm('Êtes-vous sûr?')) {
+    if (await confirmerModale('Êtes-vous sûr?')) {
       try {
         const res = await fetch(`${API_URL}/api/services-sources/${id}`, {
           method: 'DELETE',

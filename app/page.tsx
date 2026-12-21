@@ -1,5 +1,6 @@
 "use client";
 
+import { alerteModale } from "../lib/boite-dialogue";
 import { libelleExamen } from "@/lib/examens-endoscopie";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -215,7 +216,7 @@ export default function Home() {
   const handleSaveSalle = async () => {
     console.log("handleSaveSalle: newSalleData", newSalleData);
     if (!newSalleData.nom || !newSalleData.numero) {
-      alert("Veuillez remplir tous les champs obligatoires");
+      alerteModale("Veuillez remplir tous les champs obligatoires");
       return;
     }
 
@@ -259,12 +260,12 @@ export default function Home() {
           console.error("handleSaveSalle: unable to parse error response", e);
           errorMessage += ` (Status: ${response.status})`;
         }
-        alert(errorMessage);
+        alerteModale(errorMessage);
         console.error("Server error:", response.status, response.statusText);
       }
     } catch (error) {
       console.error("Network error:", error);
-      alert(`Erreur de connexion: ${error instanceof Error ? error.message : 'Erreur inconnue'}`);
+      alerteModale(`Erreur de connexion: ${error instanceof Error ? error.message : 'Erreur inconnue'}`);
     } finally {
       setIsSubmitting(false);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { alerteModale } from "../../lib/boite-dialogue";
 import { libelleExamen } from "@/lib/examens-endoscopie";
 import { AppShell, PAGE_CONTENT_CLASS } from "@/components/layout/AppShell";
 import { useEffect, useState } from "react";
@@ -105,7 +106,7 @@ export default function RapportPage() {
       await (format === "excel" ? exportRapportExcel(modele) : exportRapportPdf(modele, format === "imprimer" ? "imprimer" : "telecharger"));
     } catch (e) {
       console.error("Export du rapport impossible", e);
-      alert("L'export du rapport a échoué. Réessayez.");
+      alerteModale("L'export du rapport a échoué. Réessayez.");
     } finally {
       setExportEnCours(false);
     }
