@@ -81,17 +81,16 @@ export default function RapportPage() {
   const totalGenre = stats
     ? stats.parGenre.homme + stats.parGenre.femme + stats.parGenre.enfant + stats.parGenre.nonRenseigne
     : 0;
-  // Nom du CHU lu dans le jeton de l'agent (jamais écrit en dur).
-  const chu =
-    (accessToken ? decodeJwt(accessToken) : null)?.services?.find(
-      (sv) => sv.serviceName?.trim().toLowerCase() === "endoscopie",
-    )?.chu?.name ?? "";
   // Même export que les autres services (Accueil) : en-tête officiel, résumé, détail par examen.
   const construireExport = (): RapportExport | null => {
     if (!stats) return null;
     const total = stats.parTypeExamen.reduce((n, e) => n + e.count, 0);
     return {
-      chu,
+      // Nom du CHU lu dans le jeton de l'agent (jamais écrit en dur).
+      chu:
+        (accessToken ? decodeJwt(accessToken) : null)?.services?.find(
+          (sv) => sv.serviceName?.trim().toLowerCase() === "endoscopie",
+        )?.chu?.name ?? "",
       titre: "Rapport d'activité — Endoscopie",
       periode: stats.periode.label,
       resume: [
@@ -137,7 +136,6 @@ export default function RapportPage() {
       <div className={PAGE_CONTENT_CLASS}>
         <RapportService
           service="Endoscopie"
-          chu={chu}
           charger={chargerRapport}
           note="Un examen est compté le jour où sa checklist après examen est validée. Enfants : moins de 18 ans."
         />
