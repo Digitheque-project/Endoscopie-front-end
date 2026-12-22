@@ -11,6 +11,7 @@ import { decodeJwt, type AuthServiceClaim } from "@/lib/auth";
 import { useLogoAuthentifie } from "@/lib/use-logo-authentifie";
 import { PriseEnChargeBadge } from "@/components/patient/PriseEnChargeBadge";
 import PointServeur from "@/components/PointServeur";
+import { AvatarPhoto } from "@/components/PhotoProfil";
 
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_MAX_RESULTS = 8;
@@ -238,10 +239,12 @@ export function TopHeader({ onMenuClick }: { onMenuClick?: () => void } = {}) {
             </span>
           </div>
           <div className="relative w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0">
-            <div className="w-full h-full rounded-full bg-[#F0F7FF] border-2 border-[#CFE9EF] flex items-center justify-center text-[#006A8C]">
-              <span className="material-symbols-outlined text-[20px]">
-                {role === "MEDECIN" ? "stethoscope" : "badge"}
-              </span>
+            <div className="w-full h-full overflow-hidden rounded-full bg-[#F0F7FF] border-2 border-[#CFE9EF] flex items-center justify-center text-[#006A8C]">
+              <AvatarPhoto>
+                <span className="material-symbols-outlined text-[20px]">
+                  {role === "MEDECIN" ? "stethoscope" : "badge"}
+                </span>
+              </AvatarPhoto>
             </div>
             <span className="absolute -bottom-0.5 -right-0.5 leading-none">
               <PointServeur className="!mr-0" />
